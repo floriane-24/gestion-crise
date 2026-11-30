@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213D">
+<meta name="color-scheme" content="light">
+<title>Gestion de crise</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{
+  --bg:#F4F5F7;--card:#FFFFFF;--ink:#14161A;--mute:#5B6170;--line:#ECEEF2;--field:#DADDE3;
+  --navy:#14213D;--navy2:#22304F;--blue:#1D4ED8;--orange:#C2410C;--violet:#6D28D9;--grey:#4B5563;--green:#1F6B3A;
+  --head:'Space Grotesk',Inter,system-ui,sans-serif;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding-top:var(--sat)}
+a{color:var(--blue);text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #93B4FF;outline-offset:2px}
+#app{max-width:560px;margin:0 auto;min-height:100vh;position:relative}
+.scr{padding:20px 20px calc(120px + var(--sab));display:flex;flex-direction:column;gap:14px}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.col{display:flex;flex-direction:column;gap:4px}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.xs{font-size:12px}
+h1{margin:0;font-family:var(--head);font-size:27px;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+h2{margin:6px 0 0;font-family:var(--head);font-size:18px;font-weight:600}
+.sec{font-size:13px;font-weight:600;color:var(--mute);margin-top:6px}
+.card{background:var(--card);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.list{background:var(--card);border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
+.list>*{padding:12px 16px;border-bottom:1px solid var(--line)}
+.list>*:last-child{border-bottom:0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.chip{flex-shrink:0;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--field);background:#fff;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.chips::-webkit-scrollbar{display:none}
+.dot{width:8px;height:8px;border-radius:4px;display:inline-block;flex-shrink:0}
+.btn{height:50px;border-radius:16px;border:0;padding:0 18px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--orange);color:#fff}
+.btn.dark{background:var(--navy);color:#fff}
+.btn.ghost{background:transparent;border:1.5px dashed #B8BDC7;color:var(--ink)}
+.btn.line{background:#fff;border:1.5px solid var(--orange);color:var(--orange)}
+.btn.soft{background:#fff;color:var(--ink)}
+.btn.sm{height:40px;font-size:14px;border-radius:12px;padding:0 14px}
+.btn[disabled]{opacity:.5}
+.ibtn{width:44px;height:44px;border-radius:14px;border:0;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--ink)}
+.ibtn.grey{background:var(--bg)}
+.fab{position:fixed;right:max(20px,calc(50% - 260px));bottom:calc(96px + var(--sab));height:58px;min-width:58px;padding:0 20px;border-radius:29px;background:var(--orange);color:#fff;border:0;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px;box-shadow:0 8px 20px rgba(194,65,12,.3);z-index:5}
+.lbl{font-size:13px;font-weight:600}
+.field{width:100%;min-height:48px;border:1px solid var(--field);border-radius:12px;padding:0 12px;background:#fff;font-size:16px}
+textarea.field{padding:10px 12px;line-height:1.45;resize:vertical}
+.fgrp{display:flex;flex-direction:column;gap:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:grid;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--field);border-radius:12px;background:#fff;font-size:13px;font-weight:600;text-align:center;padding:2px 4px;flex-direction:column}
+.seg input:checked+span{border:2px solid var(--c,var(--navy));background:var(--cbg,#EEF2FB);color:var(--c,var(--navy))}
+.seg input:focus-visible+span{outline:3px solid #93B4FF}
+.switch{position:relative;width:52px;height:32px;flex-shrink:0}
+.switch input{opacity:0;width:100%;height:100%;margin:0;position:absolute;z-index:1;cursor:pointer}
+.switch span{position:absolute;inset:0;border-radius:16px;background:#C4C8D0;transition:background .15s}
+.switch span:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#fff;transition:transform .15s}
+.switch input:checked+span{background:var(--blue)}
+.switch input:checked+span:after{transform:translateX(20px)}
+.switch input:focus-visible+span{outline:3px solid #93B4FF}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E3E5EA;padding:8px max(8px,calc(50% - 272px)) calc(10px + var(--sab));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:6}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;white-space:nowrap;color:var(--mute);padding:4px 0;min-height:52px;justify-content:center}
+nav.tabs a.on{color:var(--blue);font-weight:600}
+.syncchip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:6px 10px;border-radius:999px}
+.ok{background:#E8F5EC;color:var(--green)}
+.warn{background:#FFF1E8;color:#9A3412}
+.off{background:#F1F2F4;color:#3D4350}
+.evcard{border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;background:#fff;color:var(--ink)}
+.evcard.hot{background:var(--navy);color:#fff}
+.evcard .last{background:var(--bg);border-radius:12px;padding:10px 12px;display:flex;gap:10px;font-size:13px;line-height:1.4}
+.evcard.hot .last{background:var(--navy2)}
+.evcard.hot .mute{color:#C9D2E6}
+.tl{display:flex;gap:12px}
+.tl .when{display:flex;flex-direction:column;align-items:center;width:46px;flex-shrink:0;font-size:13px;font-weight:700}
+.tl .when:after{content:"";width:2px;flex:1;background:var(--field);margin-top:6px}
+.entry{flex:1;min-width:0;background:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;border-top:4px solid var(--c)}
+.entry .ty{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--c)}
+.entry .tx{font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.sys{font-size:13px;color:var(--mute);display:flex;gap:12px;padding:2px 0}
+.sys b{width:46px;flex-shrink:0;text-align:center;color:var(--ink)}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;cursor:pointer}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;background:#EEF2FB;color:#1D3A8A;padding:4px 8px;border-radius:8px}
+.av{width:24px;height:24px;border-radius:12px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.act{background:#fff;border-radius:18px;padding:14px;display:flex;gap:12px;border:2px solid transparent}
+.act.late{border-color:#FDBA8C}
+.chk{width:30px;height:30px;flex-shrink:0;border-radius:9px;border:2px solid #C4C8D0;background:#fff;display:flex;align-items:center;justify-content:center;color:#fff}
+.chk.doing{border-color:var(--violet);background:#F3EEFD;color:var(--violet)}
+.chk.done{border-color:var(--green);background:var(--green)}
+.segtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#E7E9ED;border-radius:14px;padding:4px;gap:4px}
+.segtabs button{height:40px;border:0;border-radius:11px;background:transparent;color:#3D4350;font-size:13px}
+.segtabs button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,22,26,.12)}
+.lvl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lvlbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lvlbar i{height:8px;border-radius:4px;background:#33405E}
+.prow{display:flex;align-items:center;gap:12px;color:var(--ink);min-height:56px}
+.picon{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.empty{background:#fff;border-radius:18px;padding:22px 18px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.topbar{display:flex;align-items:center;gap:10px}
+.topbar h1{font-size:21px;flex:1}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches label{position:relative}
+.swatches input{position:absolute;opacity:0}
+.swatches span{display:block;width:38px;height:38px;border-radius:19px;box-shadow:inset 0 0 0 2px #fff}
+.swatches input:checked+span{outline:3px solid var(--ink)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + var(--sat));background:var(--navy);color:#fff;padding:12px 16px;border-radius:14px;font-size:14px;z-index:20;max-width:90vw;display:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#viewer{position:fixed;inset:0;background:rgba(10,12,20,.92);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+#viewer img{max-width:100%;max-height:100%;border-radius:12px}
+.prio{background:#FDECEC;color:#991B1B}
+.hidden{display:none!important}
+@media print{
+  nav.tabs,.fab,.noprint,#toast{display:none!important}
+  body{background:#fff}
+  .scr{padding:0}
+  .card,.list{border:1px solid #ccc}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  td,th{border:1px solid #ccc;padding:6px;vertical-align:top;text-align:left}
+}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+td,th{border-bottom:1px solid var(--line);padding:8px;vertical-align:top;text-align:left}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><main id="main"></main></div>
+<nav class="tabs" id="tabs" aria-label="Navigation principale"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="viewer" data-act="closeViewer"><img alt="Photo jointe"></div>
+<script>
+"use strict";
+const CFG = window.APP_CONFIG || {};
+const VERSION = "1.0.0";
+const SCOPE = "https://www.googleapis.com/auth/drive";
+const LOCK_MIN = 10;
+const STATUSES = {todo:"À faire", doing:"En cours", done:"Faite"};
+const LEVEL_C = {1:["#1D4ED8","#EEF2FB","#1D3A8A"],2:["#C2410C","#FFF1E8","#9A3412"],3:["#B91C1C","#FDECEC","#991B1B"],4:["#7F1D1D","#F9E3E3","#7F1D1D"]};
+const COLORS = [["#1D4ED8","bleu"],["#C2410C","orange"],["#6D28D9","violet"],["#4B5563","gris"],["#0F766E","sarcelle"],["#B91C1C","rouge"]];
+const SOFT = {"#1D4ED8":"#EEF2FB","#C2410C":"#FFF1E8","#6D28D9":"#F3EEFD","#4B5563":"#F1F2F4","#0F766E":"#E6F4F2","#B91C1C":"#FDECEC"};
+
+/* ---------- utilitaires ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const nowISO = () => new Date().toISOString();
+const pad = n => String(n).padStart(2, "0");
+const fmtTime = iso => { const d = new Date(iso); return pad(d.getHours()) + "h" + pad(d.getMinutes()); };
+const fmtDate = iso => { const d = new Date(iso); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1); };
+const fmtDay = iso => new Date(iso).toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"});
+const dayKey = iso => { const d = new Date(iso); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); };
+function dur(ms){ const m = Math.max(1, Math.round(ms / 60000)); if (m < 60) return m + " min"; const h = Math.floor(m / 60), r = m % 60; return h + " h" + (r ? " " + pad(r) : ""); }
+function ago(iso){ if (!iso) return "jamais"; const ms = Date.now() - new Date(iso).getTime(); if (ms < 60000) return "à l'instant"; if (ms < 86400000) return "il y a " + dur(ms); return "le " + fmtDate(iso) + " à " + fmtTime(iso); }
+function toLocalInput(iso){ const d = new Date(iso); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function fromLocalInput(v){ return v ? new Date(v).toISOString() : ""; }
+function initials(n){ return (n || "?").trim().charAt(0).toUpperCase() || "?"; }
+const AVC = [["#FDE7D6","#9A3412"],["#DCE6FB","#1D3A8A"],["#E6F4F2","#0F5F58"],["#F3EEFD","#5B21B6"],["#F1F2F4","#3D4350"]];
+function avColor(n){ let h = 0; for (const c of (n || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return AVC[h % AVC.length]; }
+function av(n, size){ const c = avColor(n); const z = size ? `width:${size}px;height:${size}px;border-radius:${size/2}px;font-size:${Math.round(size/3)}px;` : ""; return `<span class="av" style="${z}background:${c[0]};color:${c[1]}">${esc(initials(n))}</span>`; }
+const I = {
+  home:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.8c1.9.6 3.1 2.4 3.5 5.2"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  cloud:'<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5 4 4 0 0 1 17.5 18z"/>',
+  cloudok:'<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5 4 4 0 0 1 17.5 18z"/><path d="M9.5 13.5l2 2 3.5-3.5"/>',
+  back:'<path d="M15 6l-6 6 6 6"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  print:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  camera:'<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/>',
+  pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  up:'<path d="M6 15l6-6 6 6"/>', down:'<path d="M6 9l6 6 6-6"/>',
+  sync:'<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  bars:'<path d="M5 20v-4M10 20V12M15 20V8M20 20V4"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
+  badge:'<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c.8-1.5 2.2-2.3 4-2.3s3.2.8 4 2.3"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
+  tick:'<path d="M5 12l5 5 9-10"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
+};
+const ic = (n, s = 20, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+function toast(msg, ms = 3200){ const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = "none", ms); }
+
+/* ---------- stockage local (IndexedDB) ---------- */
+const DB = {
+  db: null,
+  open(){ return new Promise((res, rej) => { const r = indexedDB.open("gestion-crise", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => { this.db = r.result; res(); }; r.onerror = () => rej(r.error); }); },
+  get(k){ return new Promise(res => { const r = this.db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); }); },
+  set(k, v){ return new Promise(res => { const tx = this.db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = () => res(); tx.onerror = () => res(); }); }
+};
+
+const S = {
+  records: {},
+  meta: { me:{email:"", name:""}, folderId:"", folderName:"", fileId:"", fileSeen:{}, peers:{}, dirty:false, lastSync:null, autoSync:true, token:null, tokenExp:0 },
+  ui: { filter:"all", actTab:"todo", actEv:"all", showClosed:false, search:"", editId:null, lastEv:null },
+  draft: null, syncing:false, syncErr:""
+};
+let persistT;
+function persist(){ clearTimeout(persistT); persistT = setTimeout(() => { DB.set("records", S.records); DB.set("meta", S.meta); }, 150); }
+
+function me(){ const em = (S.meta.me.email || "").toLowerCase(); const a = em && list("agent").find(x => (x.email || "").toLowerCase() === em); return { email: em, name: a ? a.name : (S.meta.me.name || "Moi"), agent: a || null }; }
+function right(){ const admins = list("agent", a => a.right === "admin"); if (!admins.length) return "admin"; const m = me(); return m.agent ? (m.agent.right || "saisie") : "saisie"; }
+const canWrite = () => right() !== "lecture";
+const isAdmin = () => right() === "admin";
+
+function put(rec){ rec.updatedAt = nowISO(); rec.updatedBy = me().email || "local"; S.records[rec.id] = rec; S.meta.dirty = true; persist(); scheduleSync(); return rec; }
+function list(kind, f){ return Object.values(S.records).filter(r => r.kind === kind && !r.deleted && (!f || f(r))); }
+function get(id){ const r = S.records[id]; return r && !r.deleted ? r : null; }
+function removeRec(id){ const r = S.records[id]; if (r){ r.deleted = true; put(r); } }
+const byOrder = (a, b) => (a.order || 0) - (b.order || 0) || String(a.label || a.name).localeCompare(String(b.label || b.name));
+
+function seed(){
+  const T = "2000-01-01T00:00:00.000Z";
+  const add = (id, o) => { if (!S.records[id]) S.records[id] = Object.assign({id, updatedAt:T, updatedBy:"seed"}, o); };
+  ["Inondation","Météo","Réseaux","Incendie","Santé","Autre"].forEach((l, i) => add("seed-theme-" + i, {kind:"theme", label:l, order:i}));
+  [["Constat","#1D4ED8",false,false],["Décision","#C2410C",false,true],["Action","#6D28D9",true,false],["Info","#4B5563",false,false]].forEach((t, i) => add("seed-etype-" + i, {kind:"etype", label:t[0], color:t[1], needsOwner:t[2], notify:t[3], order:i}));
+  ["Veille","Alerte","Crise","Crise majeure"].forEach((l, i) => add("seed-level-" + (i + 1), {kind:"level", n:i + 1, label:l}));
+  ["Direction de crise","Opérations terrain","Communication","Logistique"].forEach((l, i) => add("seed-role-" + i, {kind:"role", label:l, order:i}));
+  [["Pompiers","18"],["Numéro d'urgence européen","112"],["SAMU","15"],["Police","17"]].forEach((c, i) => add("seed-contact-" + i, {kind:"contact", label:c[0], phone:c[1], order:i}));
+  [["seed-theme-0","Couper l'électricité des pièces exposées"],["seed-theme-0","Mettre les objets de valeur en hauteur"],["seed-theme-0","Préparer un sac d'urgence"],["seed-theme-1","Rentrer ou arrimer le mobilier extérieur"],["seed-theme-2","Vérifier le congélateur sans l'ouvrir"]].forEach((t, i) => add("seed-tpl-" + i, {kind:"template", themeId:t[0], label:t[1], order:i}));
+}
+const levelLabel = n => { const l = get("seed-level-" + n); return l ? l.label : ""; };
+const etype = id => get(id) || {label:"Entrée", color:"#4B5563"};
+const agentName = id => { const a = get(id); return a ? a.name : (id || ""); };
+
+/* ---------- Google Drive ---------- */
+let tokenClient = null;
+function gisReady(){ return !!(window.google && google.accounts && google.accounts.oauth2); }
+function hasConfig(){ return CFG.CLIENT_ID && !/COLLE_ICI/.test(CFG.CLIENT_ID); }
+function tokenValid(){ return S.meta.token && Date.now() < S.meta.tokenExp - 60000; }
+function getToken(interactive){
+  return new Promise((res, rej) => {
+    if (tokenValid()) return res(S.meta.token);
+    if (!interactive) return rej(new Error("reconnect"));
+    if (!hasConfig()) return rej(new Error("config"));
+    if (!gisReady()) return rej(new Error("Le service Google ne s'est pas chargé. Vérifie la connexion."));
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: CFG.CLIENT_ID, scope: SCOPE, hint: S.meta.me.email || undefined,
+      callback: r => { if (r.error){ rej(new Error(r.error_description || r.error)); return; } S.meta.token = r.access_token; S.meta.tokenExp = Date.now() + (r.expires_in || 3600) * 1000; persist(); res(r.access_token); },
+      error_callback: e => rej(new Error(e && e.type === "popup_closed" ? "Fenêtre de connexion fermée." : "Connexion Google impossible."))
+    });
+    tokenClient.requestAccessToken({prompt: S.meta.me.email ? "" : "consent"});
+  });
+}
+async function gfetch(url, opt = {}){
+  const r = await fetch(url, Object.assign({}, opt, {headers: Object.assign({Authorization: "Bearer " + S.meta.token}, opt.headers || {})}));
+  if (r.status === 401){ S.meta.token = null; S.meta.tokenExp = 0; persist(); throw new Error("reconnect"); }
+  if (!r.ok){ let m = ""; try { m = (await r.json()).error.message; } catch(e){} throw new Error("Drive : " + (m || r.status)); }
+  return r;
+}
+const API = "https://www.googleapis.com/drive/v3/files";
+async function ensureFolder(){
+  if (S.meta.folderId) return S.meta.folderId;
+  const name = (CFG.FOLDER_NAME || "Gestion de crise").replace(/'/g, "\\'");
+  const q = encodeURIComponent(`name='${name}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const r = await (await gfetch(`${API}?q=${q}&fields=files(id,name,ownedByMe,owners(displayName))&pageSize=20`)).json();
+  let f = (r.files || []).find(x => !x.ownedByMe) || (r.files || [])[0];
+  if (!f){
+    f = await (await gfetch(API + "?fields=id,name", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({name: CFG.FOLDER_NAME || "Gestion de crise", mimeType:"application/vnd.google-apps.folder"})})).json();
+  }
+  S.meta.folderId = f.id; S.meta.folderName = f.name; persist();
+  return f.id;
+}
+function myFileName(){ return "journal-" + (S.meta.me.email || "inconnu") + ".json"; }
+function mergeRecords(incoming){
+  let changed = 0; const prio = [];
+  for (const id in incoming){
+    const a = incoming[id], b = S.records[id];
+    if (!b || a.updatedAt > b.updatedAt || (a.updatedAt === b.updatedAt && String(a.updatedBy) > String(b.updatedBy))){
+      if (!b && a.kind === "entry" && a.priority && a.authorEmail !== S.meta.me.email) prio.push(a);
+      S.records[id] = a; changed++;
+    }
+  }
+  return {changed, prio};
+}
+let syncT;
+function scheduleSync(delay = 3000){ if (!S.meta.autoSync) return; clearTimeout(syncT); syncT = setTimeout(() => sync(false), delay); }
+async function sync(interactive){
+  if (S.syncing) return;
+  if (!navigator.onLine){ S.syncErr = "Hors ligne"; refreshChrome(); return; }
+  if (!interactive && !tokenValid()) { refreshChrome(); return; }
+  S.syncing = true; S.syncErr = ""; refreshChrome();
+  try {
+    await getToken(interactive);
+    if (!S.meta.me.email){
+      const ab = await (await gfetch("https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)")).json();
+      S.meta.me = {email: (ab.user.emailAddress || "").toLowerCase(), name: ab.user.displayName || ""};
+    }
+    const folder = await ensureFolder();
+    const q = encodeURIComponent(`'${folder}' in parents and name contains 'journal-' and trashed=false`);
+    const files = (await (await gfetch(`${API}?q=${q}&fields=files(id,name,modifiedTime,lastModifyingUser(displayName))&pageSize=100`)).json()).files || [];
+    let changed = 0; const prio = [];
+    for (const f of files){
+      const peerEmail = f.name.replace(/^journal-/, "").replace(/\.json$/, "");
+      S.meta.peers[peerEmail] = {modifiedTime: f.modifiedTime, name: (f.lastModifyingUser || {}).displayName || peerEmail};
+      if (f.name === myFileName()) S.meta.fileId = f.id;
+      if (S.meta.fileSeen[f.id] === f.modifiedTime) continue;
+      const data = await (await gfetch(`${API}/${f.id}?alt=media`)).json();
+      const m = mergeRecords(data.records || {}); changed += m.changed; prio.push(...m.prio);
+      S.meta.fileSeen[f.id] = f.modifiedTime;
+    }
+    if (S.meta.dirty || !S.meta.fileId || changed){
+      const body = JSON.stringify({app:"gestion-crise", version:VERSION, by:S.meta.me.email, at:nowISO(), records:S.records});
+      let res;
+      if (S.meta.fileId){
+        res = await (await gfetch(`https://www.googleapis.com/upload/drive/v3/files/${S.meta.fileId}?uploadType=media&fields=id,modifiedTime`, {method:"PATCH", headers:{"Content-Type":"application/json"}, body})).json();
+      } else {
+        const bd = "crise" + uid();
+        const meta = {name: myFileName(), parents:[folder], mimeType:"application/json"};
+        const mp = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+        res = await (await gfetch(`https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime`, {method:"POST", headers:{"Content-Type":"multipart/related; boundary=" + bd}, body: mp})).json();
+        S.meta.fileId = res.id;
+      }
+      S.meta.fileSeen[res.id] = res.modifiedTime;
+      S.meta.peers[S.meta.me.email] = {modifiedTime: res.modifiedTime, name: me().name};
+      S.meta.dirty = false;
+    }
+    S.meta.lastSync = nowISO();
+    persist();
+    if (prio.length) notifyPrio(prio);
+    if (changed) render();
+  } catch(e){
+    S.syncErr = e.message === "reconnect" ? "Reconnexion à Drive nécessaire" : e.message === "config" ? "ID client Google à renseigner dans config.js" : e.message;
+    if (interactive) toast(S.syncErr);
+  } finally { S.syncing = false; refreshChrome(); }
+}
+function notifyPrio(list){
+  const e = list[0]; const msg = `Priorité haute de ${e.author} : ${e.text.slice(0, 80)}`;
+  toast(msg, 6000); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if ("Notification" in window && Notification.permission === "granted" && navigator.serviceWorker && navigator.serviceWorker.controller){
+    navigator.serviceWorker.ready.then(r => r.showNotification("Gestion de crise", {body: msg, icon:"icon-192.png", tag:"prio"}));
+  }
+}
+function syncChip(){
+  let cls = "ok", txt, icn = "cloudok";
+  if (S.syncing){ cls = "off"; txt = "Synchronisation…"; icn = "sync"; }
+  else if (!hasConfig()){ cls = "off"; txt = "Drive non configuré"; icn = "cloud"; }
+  else if (!navigator.onLine){ cls = "warn"; txt = "Hors ligne" + (S.meta.dirty ? ", saisies en attente" : ""); icn = "cloud"; }
+  else if (!S.meta.lastSync){ cls = "warn"; txt = "Connecter Drive"; icn = "cloud"; }
+  else if (!tokenValid()){ cls = "warn"; txt = "Reconnecter Drive"; icn = "cloud"; }
+  else if (S.syncErr){ cls = "warn"; txt = "Erreur de synchro"; icn = "cloud"; }
+  else txt = "Synchro " + ago(S.meta.lastSync);
+  return `<a href="#/sync" class="syncchip ${cls}" id="syncchip">${ic(icn, 16)}${esc(txt)}</a>`;
+}
+function refreshChrome(){ const c = $("#syncchip"); if (c) c.outerHTML = syncChip(); }
+
+/* ---------- navigation ---------- */
+function route(){ const h = location.hash.replace(/^#\/?/, "") || "accueil"; return h.split("/").map(decodeURIComponent); }
+function go(h){ location.hash = h; }
+function navHTML(cur){
+  const t = [["accueil","home","Accueil"],["mc","clock","Main courante"],["actions","check","Actions"],["cellule","users","Cellule"],["param","gear","Paramétrage"]];
+  const map = {fiche:"mc", saisie:"mc", print:"mc", action:"actions", sync:"param"};
+  const c = map[cur] || cur;
+  return t.map(x => `<a href="#/${x[0]}" class="${x[0] === c ? "on" : ""}" ${x[0] === c ? 'aria-current="page"' : ""}>${ic(x[1], 24, 1.8)}${x[2]}</a>`).join("");
+}
+function render(){
+  const r = route(); const scr = r[0];
+  const f = SCREENS[scr] || SCREENS.accueil;
+  $("#main").innerHTML = f(...r.slice(1));
+  $("#tabs").innerHTML = navHTML(scr);
+  const af = $("[data-autofocus]"); if (af) af.focus();
+}
+window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
+
+/* ---------- données dérivées ---------- */
+const openEvents = () => list("event", e => e.status !== "closed").sort((a, b) => b.level - a.level || b.openedAt.localeCompare(a.openedAt));
+const entriesOf = id => list("entry", e => e.eventId === id).sort((a, b) => b.at.localeCompare(a.at) || b.createdAt.localeCompare(a.createdAt));
+const actionsOf = id => list("action", a => !id || id === "all" || a.eventId === id);
+const isLate = a => a.status !== "done" && a.due && new Date(a.due) < new Date();
+function sysEntry(eventId, text){ put({id: uid(), kind:"entry", eventId, type:"_sys", text, at: nowISO(), createdAt: nowISO(), author: me().name, authorEmail: me().email}); }
+function lvlBadge(n, dark){ const c = LEVEL_C[n] || LEVEL_C[1]; return dark && n >= 2 ? `<span class="pill" style="background:#FB923C;color:#14213D">Niveau ${n} · ${esc(levelLabel(n))}</span>` : `<span class="pill" style="background:${c[1]};color:${c[2]}">Niveau ${n} · ${esc(levelLabel(n))}</span>`; }
+
+/* ---------- écrans ---------- */
+const SCREENS = {};
+
+SCREENS.accueil = () => {
+  const evs = openEvents(); const closed = list("event", e => e.status === "closed").sort((a, b) => (b.closedAt || "").localeCompare(a.closedAt || ""));
+  const now = new Date();
+  let h = `<div class="scr"><div class="between"><span class="small mute">${esc(now.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}</span>${syncChip()}</div>
+  <div class="between" style="align-items:flex-end"><h1>Événements en cours</h1><span style="font-family:var(--head);font-size:28px;font-weight:700;color:var(--orange)">${evs.length}</span></div>`;
+  if (!evs.length) h += `<div class="empty"><strong>Aucun événement en cours</strong><span class="small mute">Ouvre un événement dès qu'une situation demande un suivi : tout ce qui sera saisi ensuite sera horodaté dans sa main courante.</span></div>`;
+  evs.forEach((e, i) => {
+    const en = entriesOf(e.id); const last = en.find(x => x.type !== "_sys"); const acts = actionsOf(e.id).filter(a => a.status !== "done"); const late = acts.filter(isLate).length;
+    const hot = i === 0 && e.level >= 2;
+    h += `<a href="#/mc/${e.id}" class="evcard ${hot ? "hot" : ""}"><div class="between"><span style="font-family:var(--head);font-size:${hot ? 20 : 18}px;font-weight:700">${esc(e.name)}</span>${lvlBadge(e.level, hot)}</div>
+    <span class="small mute">Ouvert le ${fmtDate(e.openedAt)} à ${fmtTime(e.openedAt)}, ${en.filter(x => x.type !== "_sys").length} entrées, ${acts.length} actions ouvertes${late ? `, dont ${late} en retard` : ""}</span>
+    ${last ? `<div class="last"><b style="flex-shrink:0">${fmtTime(last.at)}</b><span>${esc(last.text.slice(0, 110))}</span></div>` : ""}</a>`;
+  });
+  if (canWrite()) h += `<a href="#/fiche/new" class="btn ghost">${ic("plus", 18, 2.4)}Ouvrir un nouvel événement</a>`;
+  if (closed.length){
+    h += `<button class="btn soft sm" data-act="toggleClosed">${S.ui.showClosed ? "Masquer" : "Voir"} les ${closed.length} événements clôturés</button>`;
+    if (S.ui.showClosed) h += `<div class="list">${closed.map(e => `<a href="#/mc/${e.id}" class="between" style="color:var(--ink)"><span class="col"><strong>${esc(e.name)}</strong><span class="xs mute">Clôturé le ${e.closedAt ? fmtDate(e.closedAt) : ""}</span></span>${ic("chev", 18)}</a>`).join("")}</div>`;
+  }
+  return h + `</div>`;
+};
+
+SCREENS.mc = (id) => {
+  const evs = openEvents();
+  let ev = id && get(id) ? get(id) : (S.ui.lastEv && get(S.ui.lastEv) && get(S.ui.lastEv).status !== "closed" ? get(S.ui.lastEv) : evs[0]);
+  let h = `<div class="scr"><div class="between"><h1>Main courante</h1><div class="row noprint">`;
+  if (ev) h += `<button class="ibtn" aria-label="Rechercher" data-act="toggleSearch">${ic("search")}</button><a class="ibtn" aria-label="Imprimer ou exporter en PDF" href="#/print/${ev.id}">${ic("print")}</a>`;
+  h += `</div></div>`;
+  if (!ev) return h + `<div class="empty"><strong>Aucun événement en cours</strong><span class="small mute">La main courante se remplit dans un événement. Commence par en ouvrir un.</span>${canWrite() ? `<a href="#/fiche/new" class="btn dark sm">Ouvrir un événement</a>` : ""}</div></div>`;
+  S.ui.lastEv = ev.id;
+  if (evs.length) h += `<div class="col" style="gap:6px"><span class="sec" style="margin:0">Événements en cours</span><div class="chips">${evs.map(e => `<a href="#/mc/${e.id}" class="chip ${e.id === ev.id ? "on" : ""}"><span class="dot" style="background:${e.level >= 2 ? "#FB923C" : "#93A4C8"}"></span>${esc(e.name)}</a>`).join("")}</div></div>`;
+  const en = entriesOf(ev.id);
+  h += `<a href="#/fiche/${ev.id}" class="card" style="flex-direction:row;align-items:center;color:var(--ink);padding:12px 14px"><span class="col" style="flex:1;min-width:0"><span style="font-family:var(--head);font-size:17px;font-weight:700">${esc(ev.name)}</span><span class="xs mute">${ev.status === "closed" ? "Clôturé" : "Ouvert"} le ${fmtDate(ev.openedAt)} à ${fmtTime(ev.openedAt)}, ${en.filter(x => x.type !== "_sys").length} entrées</span></span>${lvlBadge(ev.level)}<span class="mute">${ic("chev", 18)}</span></a>`;
+  const types = list("etype").sort(byOrder);
+  h += `<div class="chips"><button class="chip ${S.ui.filter === "all" ? "on" : ""}" data-act="filter" data-v="all">Tout</button>${types.map(t => `<button class="chip ${S.ui.filter === t.id ? "on" : ""}" data-act="filter" data-v="${t.id}">${esc(t.label)}</button>`).join("")}<button class="chip ${S.ui.filter === "_sys" ? "on" : ""}" data-act="filter" data-v="_sys">Journal</button></div>`;
+  h += `<input class="field ${S.ui.search || S.ui.showSearch ? "" : "hidden"}" id="search" placeholder="Rechercher dans la main courante" value="${esc(S.ui.search)}" data-input="search">`;
+  let items = en.filter(e => S.ui.filter === "all" || e.type === S.ui.filter);
+  if (S.ui.search) items = items.filter(e => (e.text + " " + (e.place || "") + " " + e.author).toLowerCase().includes(S.ui.search.toLowerCase()));
+  if (!items.length) h += `<div class="empty"><span class="small mute">${en.length ? "Aucune entrée pour ce filtre." : "Aucune entrée pour l'instant. Touche Saisir pour inscrire le premier constat."}</span></div>`;
+  let lastDay = "";
+  for (const e of items){
+    const dk = dayKey(e.at);
+    if (dk !== lastDay){ lastDay = dk; const today = dk === dayKey(nowISO()); h += `<span class="sec">${today ? "Aujourd'hui, " : ""}${esc(fmtDay(e.at))}</span>`; }
+    h += entryHTML(e);
+  }
+  h += `</div>`;
+  if (canWrite() && ev.status !== "closed") h += `<a href="#/saisie/${ev.id}" class="fab">${ic("plus", 22, 2.4)}Saisir</a>`;
+  return h;
+};
+function entryHTML(e){
+  if (e.type === "_sys") return `<div class="sys"><b>${fmtTime(e.at)}</b><span>${esc(e.text)}, par ${esc(e.author)}</span></div>`;
+  const t = etype(e.type);
+  const age = Date.now() - new Date(e.createdAt).getTime();
+  const mine = e.authorEmail === me().email || (!e.authorEmail && !me().email);
+  const editable = mine && age < LOCK_MIN * 60000 && canWrite();
+  const act = e.linkedActionId && get(e.linkedActionId);
+  let meta = "";
+  if (e.priority) meta += `<span class="tag prio">Priorité haute</span>`;
+  if (e.place) meta += `<span class="tag">${ic("pin", 14)}${esc(e.place)}</span>`;
+  if (e.geo) meta += `<a class="tag" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${e.geo.lat}&mlon=${e.geo.lon}#map=17/${e.geo.lat}/${e.geo.lon}">${ic("pin", 14)}Position</a>`;
+  if (act) meta += `<a class="tag" href="#/action/${act.id}" style="background:#F3EEFD;color:#5B21B6">${esc(STATUSES[act.status])}${act.owner ? ", " + esc(agentName(act.owner)) : ""}</a>`;
+  return `<div class="tl"><div class="when">${fmtTime(e.at)}</div><div class="entry" style="--c:${t.color}">
+  <div class="between"><span class="ty">${esc(t.label)}</span><span class="xs mute">${esc(e.author)}</span></div>
+  <span class="tx">${esc(e.text)}</span>
+  ${e.photos && e.photos.length ? `<div class="thumbs">${e.photos.map((p, i) => `<img src="${p}" alt="Photo ${i + 1}" data-act="viewPhoto">`).join("")}</div>` : ""}
+  ${meta ? `<div class="row" style="flex-wrap:wrap;gap:6px">${meta}</div>` : ""}
+  ${editable ? `<a href="#/saisie/${e.eventId}/${e.id}" class="xs">Modifier (encore ${dur(LOCK_MIN * 60000 - age)})</a>` : `<span class="xs mute row" style="gap:4px">${ic("lock", 13)}Verrouillée</span>`}
+  </div></div>`;
+}
+
+SCREENS.saisie = (evId, entryId) => {
+  if (!canWrite()) return `<div class="scr"><h1>Saisie</h1><div class="empty">Ton profil est en lecture seule.</div></div>`;
+  const evs = openEvents();
+  const e = entryId ? get(entryId) : null;
+  if (!S.draft || S.draft.key !== (entryId || "new:" + evId)) S.draft = {key: entryId || "new:" + evId, photos: e && e.photos ? e.photos.slice() : [], geo: e ? e.geo || null : null};
+  const types = list("etype").sort(byOrder);
+  const curType = e ? e.type : (types[0] || {}).id;
+  const agents = list("agent").sort(byOrder);
+  const ct = types.find(t => t.id === curType) || {};
+  let h = `<div class="scr"><div class="topbar"><a class="ibtn" aria-label="Fermer" href="#/mc/${esc(evId || "")}">${ic("close")}</a><h1>${e ? "Modifier l'entrée" : "Nouvelle entrée"}</h1></div>
+  <form data-form="entry" class="col" style="gap:16px">
+  <input type="hidden" name="id" value="${e ? e.id : ""}">
+  <div class="fgrp"><label class="lbl" for="f-ev">Événement</label><select class="field" id="f-ev" name="eventId">${evs.map(x => `<option value="${x.id}" ${x.id === (e ? e.eventId : evId) ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+  <div class="fgrp"><label class="lbl" for="f-at">Horodatage</label><input class="field" type="datetime-local" id="f-at" name="at" value="${toLocalInput(e ? e.at : nowISO())}"><span class="xs mute">Rempli automatiquement, ajustable si le fait est antérieur. Auteur : ${esc(me().name)}.</span></div>
+  <fieldset class="fgrp" style="border:0;padding:0;margin:0"><legend class="lbl" style="margin-bottom:6px">Type d'entrée</legend><div class="seg" style="grid-template-columns:repeat(${Math.min(types.length, 4)},minmax(0,1fr))">
+  ${types.map(t => `<label style="--c:${t.color};--cbg:${SOFT[t.color] || "#F1F2F4"}"><input type="radio" name="type" value="${t.id}" data-owner="${t.needsOwner ? 1 : 0}" ${t.id === curType ? "checked" : ""}><span>${esc(t.label)}</span></label>`).join("")}</div></fieldset>
+  <div class="fgrp"><label class="lbl" for="f-tx">Description</label><textarea class="field" id="f-tx" name="text" rows="4" required placeholder="Ce qui se passe, ce qui est décidé…">${esc(e ? e.text : "")}</textarea><span class="xs mute">La dictée vocale du clavier fonctionne ici.</span></div>
+  <div id="ownerBlock" class="grid2 ${ct.needsOwner && !e ? "" : "hidden"}">
+    <div class="fgrp"><label class="lbl" for="f-own">Responsable</label><select class="field" id="f-own" name="owner"><option value="">Non attribuée</option>${agents.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></div>
+    <div class="fgrp"><label class="lbl" for="f-due">Échéance</label><input class="field" type="datetime-local" id="f-due" name="due"></div>
+  </div>
+  <div class="fgrp"><label class="lbl" for="f-pl">Lieu (facultatif)</label><input class="field" id="f-pl" name="place" value="${esc(e ? e.place || "" : "")}" placeholder="Sous-sol, quai, rue…"></div>
+  <div class="between"><span class="col"><span class="lbl" style="font-size:14px">Priorité haute</span><span class="xs mute">Alerte les autres membres à leur prochaine synchro</span></span><span class="switch"><input type="checkbox" name="priority" aria-label="Priorité haute" ${e && e.priority ? "checked" : ""}><span></span></span></div>
+  <div class="fgrp"><span class="lbl">Pièces jointes</span>
+    <div class="grid2"><label class="btn soft" style="border:1px dashed #C4C8D0">${ic("camera")}Photo<input type="file" accept="image/*" capture="environment" data-change="photo" class="hidden"></label>
+    <button type="button" class="btn soft" style="border:1px dashed #C4C8D0" data-act="geo">${ic("pin")}${S.draft.geo ? "Position notée" : "Position"}</button></div>
+    <div class="thumbs" id="draftThumbs">${S.draft.photos.map((p, i) => `<img src="${p}" alt="Photo ${i + 1}, toucher pour retirer" data-act="rmPhoto" data-i="${i}">`).join("")}</div>
+  </div>
+  <button class="btn pri" type="submit">${e ? "Enregistrer les modifications" : "Enregistrer dans la main courante"}</button>
+  <span class="xs mute" style="text-align:center">Modifiable ${LOCK_MIN} min, puis verrouillée. Envoi au Drive dès que le réseau est là.</span>
+  </form></div>`;
+  if (!evs.length) h = `<div class="scr"><h1>Nouvelle entrée</h1><div class="empty">Ouvre d'abord un événement.<a href="#/fiche/new" class="btn dark sm">Ouvrir un événement</a></div></div>`;
+  return h;
+};
+
+SCREENS.fiche = (id) => {
+  const isNew = id === "new"; const e = isNew ? null : get(id);
+  if (!isNew && !e) return `<div class="scr"><h1>Événement introuvable</h1></div>`;
+  const ro = !canWrite();
+  const themes = list("theme").sort(byOrder); const agents = list("agent").sort(byOrder);
+  const lvl = e ? e.level : 1;
+  let h = `<div class="scr"><div class="topbar"><a class="ibtn" aria-label="Retour" href="${isNew ? "#/accueil" : "#/mc/" + id}">${ic("back")}</a><h1>${isNew ? "Nouvel événement" : "Fiche événement"}</h1></div>
+  <form data-form="event" class="col" style="gap:14px"><input type="hidden" name="id" value="${isNew ? "" : id}"><input type="hidden" name="level" value="${lvl}">
+  <div class="card"><span class="sec" style="margin:0">Identité</span>
+  <div class="fgrp"><label class="lbl" for="e-n">Nom de l'événement</label><input class="field" id="e-n" name="name" required value="${esc(e ? e.name : "")}" placeholder="Crue de la Seine" ${ro ? "disabled" : ""} ${isNew ? "data-autofocus" : ""}></div>
+  <div class="grid2"><div class="fgrp"><label class="lbl" for="e-t">Thème</label><select class="field" id="e-t" name="theme" ${ro ? "disabled" : ""}>${themes.map(t => `<option value="${t.id}" ${e && e.theme === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></div>
+  <div class="fgrp"><label class="lbl" for="e-p">Lieu</label><input class="field" id="e-p" name="place" value="${esc(e ? e.place || "" : "")}" ${ro ? "disabled" : ""}></div></div>
+  ${e ? `<div class="col" style="background:var(--bg);border-radius:12px;padding:10px 12px"><span class="xs mute">Ouvert le</span><strong>${fmtDate(e.openedAt)} à ${fmtTime(e.openedAt)} par ${esc(e.openedBy)}</strong></div>` : ""}
+  </div>
+  <div class="card"><span class="sec" style="margin:0">Niveau</span><div class="lvl">${[1,2,3,4].map(n => { const c = LEVEL_C[n]; return `<button type="button" class="lvlb" data-act="pickLevel" data-n="${n}" ${ro ? "disabled" : ""} style="min-height:60px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;${n === lvl ? `border:2px solid ${c[0]};background:${c[1]};color:${c[0]}` : "border:1px solid var(--field);background:#fff;color:#3D4350"}" aria-pressed="${n === lvl}"><span style="font-family:var(--head);font-size:18px;font-weight:700">${n}</span><span class="xs">${esc(levelLabel(n))}</span></button>`; }).join("")}</div>
+  <span class="xs mute">Chaque changement de niveau s'inscrit dans la main courante.</span></div>
+  <div class="card"><span class="sec" style="margin:0">Situation</span>
+  <div class="fgrp"><label class="lbl" for="e-s">Situation initiale</label><textarea class="field" id="e-s" name="situation" rows="3" ${ro ? "disabled" : ""}>${esc(e ? e.situation || "" : "")}</textarea></div>
+  <div class="fgrp"><label class="lbl" for="e-k">Enjeux à protéger</label><textarea class="field" id="e-k" name="stakes" rows="2" ${ro ? "disabled" : ""}>${esc(e ? e.stakes || "" : "")}</textarea></div></div>
+  <div class="card"><span class="sec" style="margin:0">Pilotage</span>
+  <div class="fgrp"><label class="lbl" for="e-d">Direction de crise</label><select class="field" id="e-d" name="director" ${ro ? "disabled" : ""}><option value="">${esc(me().name)} (moi)</option>${agents.map(a => `<option value="${a.id}" ${e && e.director === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
+  ${agents.length ? `<fieldset style="border:0;padding:0;margin:0" class="fgrp"><legend class="lbl" style="margin-bottom:6px">Membres mobilisés</legend><div class="row" style="flex-wrap:wrap;gap:8px">${agents.map(a => `<label class="chip" style="cursor:pointer"><input type="checkbox" name="members" value="${a.id}" ${e && (e.members || []).includes(a.id) ? "checked" : ""} ${ro ? "disabled" : ""}>${esc(a.name)}</label>`).join("")}</div></fieldset>` : `<span class="xs mute">Ajoute les agents dans Paramétrage pour les mobiliser ici.</span>`}
+  </div>`;
+  if (isNew && themes.length) h += `<span class="xs mute">Les actions types du thème choisi seront créées automatiquement (voir Paramétrage, Modèles d'événement).</span>`;
+  if (!ro) h += `<button class="btn ${isNew ? "pri" : "dark"}" type="submit">${isNew ? "Ouvrir l'événement" : "Enregistrer la fiche"}</button>`;
+  h += `</form>`;
+  if (e){
+    const hist = entriesOf(e.id).filter(x => x.type === "_sys");
+    h += `<div class="card"><span class="sec" style="margin:0">Historique de la fiche</span>${hist.map(x => `<div class="sys"><b>${fmtTime(x.at)}</b><span>${esc(x.text)}, par ${esc(x.author)}</span></div>`).join("") || '<span class="xs mute">Aucune modification.</span>'}</div>`;
+    if (!ro) h += e.status === "closed" ? `<button class="btn line" data-act="reopen" data-id="${e.id}">Rouvrir l'événement</button>` : `<button class="btn line" data-act="closeEvent" data-id="${e.id}">Clôturer l'événement</button>`;
+  }
+  return h + `</div>`;
+};
+
+SCREENS.actions = () => {
+  const evs = openEvents();
+  if (S.ui.actEv !== "all" && !get(S.ui.actEv)) S.ui.actEv = "all";
+  const all = actionsOf(S.ui.actEv).filter(a => { const ev = get(a.eventId); return ev && (ev.status !== "closed" || S.ui.actEv !== "all"); });
+  const by = k => all.filter(a => a.status === k);
+  const cur = by(S.ui.actTab).sort((a, b) => (isLate(b) - isLate(a)) || (a.due || "9").localeCompare(b.due || "9"));
+  let h = `<div class="scr"><h1>Actions</h1>
+  <select class="field" data-change="actEv" aria-label="Événement"><option value="all">Tous les événements en cours</option>${evs.map(e => `<option value="${e.id}" ${S.ui.actEv === e.id ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select>
+  <div class="segtabs" role="tablist">${Object.keys(STATUSES).map(k => `<button role="tab" aria-selected="${S.ui.actTab === k}" class="${S.ui.actTab === k ? "on" : ""}" data-act="actTab" data-v="${k}">${STATUSES[k]} · ${by(k).length}</button>`).join("")}</div>`;
+  if (!cur.length) h += `<div class="empty"><span class="small mute">${S.ui.actTab === "done" ? "Aucune action terminée." : "Rien dans cette colonne."}</span></div>`;
+  for (const a of cur){
+    const late = isLate(a); const src = a.sourceEntryId && get(a.sourceEntryId); const ev = get(a.eventId);
+    h += `<div class="act ${late ? "late" : ""}"><button class="chk ${a.status}" data-act="cycleAction" data-id="${a.id}" aria-label="Changer le statut, actuellement ${STATUSES[a.status]}" ${canWrite() ? "" : "disabled"}>${a.status === "done" ? ic("tick", 16, 3) : a.status === "doing" ? "…" : ""}</button>
+    <a href="#/action/${a.id}" class="col" style="flex:1;gap:8px;color:var(--ink);min-width:0"><span style="font-size:15px;font-weight:600;line-height:1.35">${esc(a.title)}</span>
+    <span class="row" style="flex-wrap:wrap;gap:8px">${late ? `<span class="pill" style="background:#FFF1E8;color:#9A3412">En retard de ${dur(Date.now() - new Date(a.due))}</span>` : a.due ? `<span class="pill" style="background:#F1F2F4;color:#3D4350">Avant ${fmtDate(a.due) === fmtDate(nowISO()) ? "" : fmtDate(a.due) + " "}${fmtTime(a.due)}</span>` : ""}
+    <span class="row xs mute" style="gap:6px">${av(a.owner ? agentName(a.owner) : "?")}${esc(a.owner ? agentName(a.owner) : "Non attribuée")}</span></span>
+    <span class="xs mute">${S.ui.actEv === "all" && ev ? esc(ev.name) : ""}${src ? `${S.ui.actEv === "all" ? ", i" : "I"}ssue de l'entrée de ${fmtTime(src.at)}` : ""}</span></a></div>`;
+  }
+  h += `</div>`;
+  if (canWrite() && evs.length) h += `<a href="#/action/new" class="fab" aria-label="Nouvelle action">${ic("plus", 22, 2.4)}</a>`;
+  return h;
+};
+
+SCREENS.action = (id) => {
+  const isNew = id === "new"; const a = isNew ? null : get(id);
+  if (!isNew && !a) return `<div class="scr"><h1>Action introuvable</h1></div>`;
+  const evs = list("event", e => e.status !== "closed" || (a && e.id === a.eventId));
+  const agents = list("agent").sort(byOrder); const ro = !canWrite();
+  const defEv = a ? a.eventId : (S.ui.actEv !== "all" ? S.ui.actEv : (openEvents()[0] || {}).id);
+  return `<div class="scr"><div class="topbar"><a class="ibtn" aria-label="Retour" href="#/actions">${ic("back")}</a><h1>${isNew ? "Nouvelle action" : "Action"}</h1></div>
+  <form data-form="action" class="col" style="gap:14px"><input type="hidden" name="id" value="${isNew ? "" : id}">
+  <div class="fgrp"><label class="lbl" for="a-t">Intitulé</label><textarea class="field" id="a-t" name="title" rows="2" required ${ro ? "disabled" : ""} ${isNew ? "data-autofocus" : ""}>${esc(a ? a.title : "")}</textarea></div>
+  <div class="fgrp"><label class="lbl" for="a-e">Événement</label><select class="field" id="a-e" name="eventId" ${ro ? "disabled" : ""}>${evs.map(e => `<option value="${e.id}" ${e.id === defEv ? "selected" : ""}>${esc(e.name)}</option>`).join("")}</select></div>
+  <div class="grid2"><div class="fgrp"><label class="lbl" for="a-o">Responsable</label><select class="field" id="a-o" name="owner" ${ro ? "disabled" : ""}><option value="">Non attribuée</option>${agents.map(x => `<option value="${x.id}" ${a && a.owner === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+  <div class="fgrp"><label class="lbl" for="a-d">Échéance</label><input class="field" type="datetime-local" id="a-d" name="due" value="${a && a.due ? toLocalInput(a.due) : ""}" ${ro ? "disabled" : ""}></div></div>
+  <div class="fgrp"><label class="lbl" for="a-s">Statut</label><select class="field" id="a-s" name="status" ${ro ? "disabled" : ""}>${Object.keys(STATUSES).map(k => `<option value="${k}" ${(a ? a.status : "todo") === k ? "selected" : ""}>${STATUSES[k]}</option>`).join("")}</select></div>
+  ${ro ? "" : `<button class="btn dark" type="submit">Enregistrer l'action</button>`}
+  </form>${a && !ro ? `<button class="btn soft sm" data-act="delAction" data-id="${a.id}" style="color:#991B1B">${ic("trash", 18)}Supprimer l'action</button>` : ""}</div>`;
+};
+
+SCREENS.cellule = () => {
+  const agents = list("agent").sort(byOrder); const roles = list("role").sort(byOrder); const contacts = list("contact").sort(byOrder);
+  const used = new Set(agents.map(a => a.role));
+  const RIGHTS = {admin:"Admin", saisie:"Saisie", lecture:"Lecture"};
+  let h = `<div class="scr"><h1>Cellule de crise</h1>`;
+  if (!agents.length) h += `<div class="empty"><span class="small mute">Aucun agent enregistré. Ajoute les membres de la cellule (nom, e-mail Google, téléphone, rôle) pour les retrouver ici.</span>${isAdmin() ? `<a href="#/param/agent" class="btn dark sm">Ajouter des agents</a>` : ""}</div>`;
+  else h += `<div class="list">${agents.map(a => { const p = S.meta.peers[(a.email || "").toLowerCase()]; const isMe = me().agent && me().agent.id === a.id; const r = get(a.role);
+    return `<div class="row">${av(a.name, 44)}
+    <span class="col" style="flex:1;min-width:0"><span style="font-size:15px;font-weight:600">${esc(a.name)}${isMe ? " (moi)" : ""}</span><span class="small mute">${esc(r ? r.label : "Sans rôle")}${p ? ", vu " + ago(p.modifiedTime) : ""}</span></span>
+    <span class="pill" style="background:#EEF2FB;color:#1D3A8A">${RIGHTS[a.right || "saisie"]}</span>${a.phone ? `<a class="ibtn" style="background:#E8F5EC;color:var(--green)" href="tel:${esc(a.phone)}" aria-label="Appeler ${esc(a.name)}">${ic("phone")}</a>` : ""}</div>`; }).join("")}</div>`;
+  const free = roles.filter(r => !used.has(r.id));
+  if (free.length) h += `<h2>Rôles à pourvoir</h2><div class="grid2">${free.map(r => `<a href="#/param/agent" class="btn ghost" style="height:64px;justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:2px"><span>${esc(r.label)}</span><span class="xs mute" style="font-weight:400">Attribuer</span></a>`).join("")}</div>`;
+  h += `<h2>Contacts utiles</h2><div class="list">${contacts.map(c => `<div class="row"><span class="col" style="flex:1"><span style="font-size:15px;font-weight:600">${esc(c.label)}</span><span class="small mute">${esc(c.phone || "Numéro à compléter")}</span></span>${c.phone ? `<a class="ibtn" style="background:#FFF1E8;color:var(--orange)" href="tel:${esc(c.phone)}" aria-label="Appeler ${esc(c.label)}">${ic("phone")}</a>` : ""}</div>`).join("") || '<span class="small mute">Aucun contact.</span>'}</div>`;
+  if (isAdmin()) h += `<a href="#/param/agent" class="btn dark">${ic("users")}Gérer les agents</a>`;
+  return h + `</div>`;
+};
+
+const PKINDS = {
+  theme:{title:"Thèmes d'événement", one:"thème", icon:"tag", c:["#FFF1E8","#9A3412"], sub:"Inondation, météo, réseaux…"},
+  etype:{title:"Types d'entrée", one:"type", icon:"list", c:["#EEF2FB","#1D3A8A"], sub:"Constat, décision, action, info"},
+  level:{title:"Niveaux de crise", one:"niveau", icon:"bars", c:["#FFF1E8","#9A3412"], sub:"Libellés des 4 niveaux", fixed:true},
+  agent:{title:"Agents", one:"agent", icon:"user", c:["#F3EEFD","#5B21B6"], sub:"Personnes, droits, coordonnées"},
+  role:{title:"Rôles", one:"rôle", icon:"badge", c:["#F3EEFD","#5B21B6"], sub:"Direction, terrain, communication…"},
+  contact:{title:"Contacts utiles", one:"contact", icon:"phone", c:["#F1F2F4","#3D4350"], sub:"Annuaire partagé"},
+  template:{title:"Modèles d'événement", one:"action type", icon:"copy", c:["#EEF2FB","#1D3A8A"], sub:"Actions créées d'office selon le thème"}
+};
+SCREENS.param = (kind) => {
+  if (kind && PKINDS[kind]) return paramList(kind);
+  const prow = (href, icon, c, title, sub) => `<a href="${href}" class="prow"><span class="picon" style="background:${c[0]};color:${c[1]}">${ic(icon, 18)}</span><span class="col" style="flex:1;gap:1px"><span style="font-size:15px;font-weight:600">${title}</span><span class="xs mute">${sub}</span></span><span class="mute">${ic("chev", 18)}</span></a>`;
+  let h = `<div class="scr"><div class="col"><h1>Paramétrage</h1><span class="small mute">${isAdmin() ? "S'applique à tous les événements et à tous les membres" : "Consultation seule : réservé aux administrateurs"}</span></div>
+  <span class="sec">Référentiels</span><div class="list">${["theme","etype","level","agent","role","contact"].map(k => prow("#/param/" + k, PKINDS[k].icon, PKINDS[k].c, PKINDS[k].title, PKINDS[k].sub + " · " + list(k).length)).join("")}</div>
+  <span class="sec">Application</span><div class="list">${prow("#/param/template", "copy", PKINDS.template.c, "Modèles d'événement", PKINDS.template.sub + " · " + list("template").length)}${prow("#/sync", "cloud", ["#E8F5EC", "#1F6B3A"], "Synchronisation Drive", S.meta.lastSync ? "Dernière synchro " + ago(S.meta.lastSync) : "Non connecté")}${prow("#/sync", "archive", ["#F1F2F4", "#3D4350"], "Sauvegarde et export", "Fichier de sauvegarde, impression PDF")}</div>
+  <span class="xs mute" style="text-align:center">Version ${VERSION}</span></div>`;
+  return h;
+};
+function paramList(kind){
+  const K = PKINDS[kind]; const admin = isAdmin();
+  const items = kind === "level" ? list("level").sort((a, b) => a.n - b.n) : list(kind).sort(byOrder);
+  const editing = S.ui.editId && (S.ui.editId === "new:" + kind || (get(S.ui.editId) && get(S.ui.editId).kind === kind)) ? S.ui.editId : null;
+  const themes = list("theme").sort(byOrder); const roles = list("role").sort(byOrder);
+  const label = it => kind === "agent" ? it.name : kind === "level" ? it.n + " · " + it.label : it.label;
+  const sub = it => kind === "etype" ? [it.needsOwner ? "Responsable et échéance" : "", it.notify ? "Prioritaire par défaut" : ""].filter(Boolean).join(", ") || "Entrée simple"
+    : kind === "agent" ? [it.email, (get(it.role) || {}).label, {admin:"Admin", saisie:"Saisie", lecture:"Lecture seule"}[it.right || "saisie"]].filter(Boolean).join(", ")
+    : kind === "contact" ? it.phone || "Numéro à compléter" : kind === "template" ? "Thème : " + ((get(it.themeId) || {}).label || "?") : "";
+  let h = `<div class="scr"><div class="topbar"><a class="ibtn" aria-label="Retour" href="#/param">${ic("back")}</a><h1>${K.title}</h1>${admin && !K.fixed ? `<button class="ibtn" style="background:var(--navy);color:#fff" data-act="pNew" data-k="${kind}" aria-label="Ajouter un ${K.one}">${ic("plus", 20, 2.4)}</button>` : ""}</div>`;
+  if (kind === "agent") h += `<span class="xs mute">L'e-mail doit être celui du compte Google utilisé pour la synchro : c'est lui qui relie un téléphone à un agent. S'il n'y a aucun admin, tout le monde peut tout modifier.</span>`;
+  if (kind === "template") h += `<span class="xs mute">À l'ouverture d'un événement, les actions types de son thème sont créées automatiquement.</span>`;
+  if (!items.length) h += `<div class="empty"><span class="small mute">Aucun ${K.one} pour l'instant.</span></div>`;
+  h += `<div class="col" style="gap:8px">`;
+  items.forEach((it, i) => {
+    h += `<div class="card" style="flex-direction:row;align-items:center;padding:10px 12px;gap:10px;${editing === it.id ? "border:2px solid var(--blue)" : ""}">
+    ${kind === "etype" ? `<span class="dot" style="width:14px;height:14px;border-radius:7px;background:${it.color}"></span>` : ""}
+    <span class="col" style="flex:1;min-width:0;gap:1px"><span style="font-size:15px;font-weight:600">${esc(label(it))}</span>${sub(it) ? `<span class="xs mute" style="overflow-wrap:anywhere">${esc(sub(it))}</span>` : ""}</span>
+    ${admin && !K.fixed ? `<button class="ibtn grey" style="width:36px" data-act="pMove" data-id="${it.id}" data-d="-1" aria-label="Monter" ${i === 0 ? "disabled" : ""}>${ic("up", 18)}</button><button class="ibtn grey" style="width:36px" data-act="pMove" data-id="${it.id}" data-d="1" aria-label="Descendre" ${i === items.length - 1 ? "disabled" : ""}>${ic("down", 18)}</button>` : ""}
+    ${admin ? `<button class="ibtn grey" data-act="pEdit" data-id="${it.id}" aria-label="Modifier ${esc(label(it))}">${ic("edit", 18)}</button>` : ""}</div>`;
+  });
+  h += `</div>`;
+  if (editing){
+    const it = editing.startsWith("new:") ? {} : get(editing);
+    const f = (name, lab, val, type = "text", extra = "") => `<div class="fgrp"><label class="lbl" for="p-${name}">${lab}</label><input class="field" id="p-${name}" name="${name}" type="${type}" value="${esc(val || "")}" ${extra}></div>`;
+    h += `<form data-form="param" class="card" style="box-shadow:0 -4px 20px rgba(20,22,26,.08)"><input type="hidden" name="kind" value="${kind}"><input type="hidden" name="id" value="${editing.startsWith("new:") ? "" : it.id}">
+    <span class="sec" style="margin:0">${editing.startsWith("new:") ? "Nouveau " + K.one : "Modifier : " + esc(label(it))}</span>`;
+    if (kind === "agent") h += f("name", "Nom", it.name, "text", "required data-autofocus") + f("email", "E-mail du compte Google", it.email, "email") + f("phone", "Téléphone", it.phone, "tel")
+      + `<div class="grid2"><div class="fgrp"><label class="lbl" for="p-role">Rôle</label><select class="field" id="p-role" name="role"><option value="">Sans rôle</option>${roles.map(r => `<option value="${r.id}" ${it.role === r.id ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select></div>
+      <div class="fgrp"><label class="lbl" for="p-right">Droits</label><select class="field" id="p-right" name="right">${[["admin","Admin"],["saisie","Saisie"],["lecture","Lecture seule"]].map(r => `<option value="${r[0]}" ${(it.right || "saisie") === r[0] ? "selected" : ""}>${r[1]}</option>`).join("")}</select></div></div>`;
+    else if (kind === "contact") h += f("label", "Nom", it.label, "text", "required data-autofocus") + f("phone", "Téléphone", it.phone, "tel");
+    else if (kind === "template") h += `<div class="fgrp"><label class="lbl" for="p-th">Thème</label><select class="field" id="p-th" name="themeId">${themes.map(t => `<option value="${t.id}" ${it.themeId === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></div>` + f("label", "Action type", it.label, "text", "required data-autofocus");
+    else h += f("label", "Libellé", it.label, "text", "required data-autofocus");
+    if (kind === "etype") h += `<fieldset class="fgrp" style="border:0;padding:0;margin:0"><legend class="lbl" style="margin-bottom:6px">Couleur</legend><div class="swatches">${COLORS.map(c => `<label><input type="radio" name="color" value="${c[0]}" ${(it.color || "#1D4ED8") === c[0] ? "checked" : ""} aria-label="${c[1]}"><span style="background:${c[0]}"></span></label>`).join("")}</div></fieldset>
+      <div class="between"><span class="col"><span class="lbl" style="font-size:14px">Responsable et échéance</span><span class="xs mute">Ajoute ces champs à la saisie et crée une action</span></span><span class="switch"><input type="checkbox" name="needsOwner" aria-label="Responsable et échéance" ${it.needsOwner ? "checked" : ""}><span></span></span></div>
+      <div class="between"><span class="col"><span class="lbl" style="font-size:14px">Prioritaire par défaut</span><span class="xs mute">Coche « priorité haute » d'office</span></span><span class="switch"><input type="checkbox" name="notify" aria-label="Prioritaire par défaut" ${it.notify ? "checked" : ""}><span></span></span></div>`;
+    h += `<div class="row"><button class="btn dark sm" type="submit" style="flex:1">Enregistrer</button><button class="btn soft sm" type="button" data-act="pCancel" style="border:1px solid var(--field)">Annuler</button></div>
+    ${!editing.startsWith("new:") && !K.fixed ? `<button class="btn soft sm" type="button" data-act="pDel" data-id="${it.id}" style="color:#991B1B">${ic("trash", 18)}Supprimer</button>` : ""}</form>`;
+  }
+  return h + `</div>`;
+}
+
+SCREENS.sync = () => {
+  const peers = Object.entries(S.meta.peers || {});
+  let h = `<div class="scr"><div class="topbar"><a class="ibtn" aria-label="Retour" href="#/param">${ic("back")}</a><h1>Synchronisation Drive</h1></div>`;
+  if (!hasConfig()) h += `<div class="card" style="background:#FFF1E8"><strong>ID client Google manquant</strong><span class="small">Renseigne CLIENT_ID dans le fichier config.js du dépôt GitHub (voir LISEZMOI.md), puis recharge l'appli.</span></div>`;
+  h += `<div class="card"><div class="row"><span class="picon" style="width:44px;height:44px;background:#E8F5EC;color:var(--green)">${ic(S.meta.lastSync ? "cloudok" : "cloud", 22)}</span><span class="col" style="flex:1;min-width:0"><strong>${S.meta.me.email ? "Google Drive connecté" : "Google Drive non connecté"}</strong><span class="small mute" style="overflow-wrap:anywhere">${esc(S.meta.me.email || "Connecte-toi pour partager la main courante")}</span></span></div>
+  <div class="grid2"><div class="col" style="background:var(--bg);border-radius:12px;padding:10px 12px"><span class="xs mute">Dernière synchro</span><strong>${S.meta.lastSync ? fmtTime(S.meta.lastSync) + " le " + fmtDate(S.meta.lastSync) : "Jamais"}</strong></div>
+  <div class="col" style="background:var(--bg);border-radius:12px;padding:10px 12px"><span class="xs mute">À envoyer</span><strong>${S.meta.dirty ? "Oui" : "Rien"}</strong></div></div>
+  ${S.meta.folderId ? `<a class="small row" style="gap:6px" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${esc(S.meta.folderId)}">${ic("archive", 16)}Dossier Drive : ${esc(S.meta.folderName || "ouvrir")}</a>` : ""}
+  ${S.syncErr ? `<span class="small" style="color:#991B1B">${esc(S.syncErr)}</span>` : ""}
+  <button class="btn dark" data-act="syncNow" ${S.syncing ? "disabled" : ""}>${ic("sync", 18, 2.2)}${S.syncing ? "Synchronisation…" : tokenValid() ? "Synchroniser maintenant" : S.meta.me.email ? "Reconnecter et synchroniser" : "Connecter Google Drive"}</button></div>
+  <div class="list"><div class="between"><span class="col"><strong>Synchro automatique</strong><span class="xs mute">Après chaque saisie et toutes les 2 min, tant que la connexion Google est active</span></span><span class="switch"><input type="checkbox" data-change="autoSync" aria-label="Synchro automatique" ${S.meta.autoSync ? "checked" : ""}><span></span></span></div>
+  <div class="col"><strong>Hors ligne</strong><span class="xs mute">Les saisies restent sur le téléphone et partent à la prochaine synchro. Chaque membre écrit dans son propre fichier du dossier : rien ne s'écrase.</span></div>
+  ${"Notification" in window ? `<div class="between"><span class="col"><strong>Alertes priorité haute</strong><span class="xs mute">${Notification.permission === "granted" ? "Activées" : "Notification quand une entrée prioritaire arrive"}</span></span>${Notification.permission === "granted" ? "" : `<button class="btn soft sm" style="border:1px solid var(--field)" data-act="askNotif">Activer</button>`}</div>` : ""}</div>`;
+  if (peers.length) h += `<span class="sec">Membres vus dans le dossier</span><div class="list">${peers.map(([em, p]) => `<div class="between"><span class="col" style="min-width:0"><strong style="overflow-wrap:anywhere">${esc(em)}</strong></span><span class="xs mute">${ago(p.modifiedTime)}</span></div>`).join("")}</div>`;
+  h += `<span class="sec">Dossier partagé</span><div class="card"><span class="small mute">Si l'appli ne trouve pas le dossier partagé par quelqu'un d'autre, colle ici son lien Drive.</span><form data-form="folder" class="row"><input class="field" name="link" placeholder="https://drive.google.com/drive/folders/…" aria-label="Lien du dossier Drive"><button class="btn dark sm" type="submit">Utiliser</button></form></div>
+  <span class="sec">Sauvegarde</span><div class="grid2"><button class="btn soft" data-act="exportJson">Exporter</button><label class="btn soft">Importer<input type="file" accept="application/json,.json" class="hidden" data-change="importJson"></label></div>
+  <span class="xs mute">L'export crée un fichier de sauvegarde complet. L'import le fusionne avec les données actuelles, sans rien effacer.</span></div>`;
+  return h;
+};
+
+SCREENS.print = (id) => {
+  const e = get(id); if (!e) return `<div class="scr"><h1>Événement introuvable</h1></div>`;
+  const en = entriesOf(id).slice().reverse(); const acts = actionsOf(id);
+  return `<div class="scr"><div class="topbar noprint"><a class="ibtn" aria-label="Retour" href="#/mc/${id}">${ic("back")}</a><h1>Export</h1><button class="btn dark sm" data-act="print">${ic("print", 18)}Imprimer ou PDF</button></div>
+  <h1>Main courante : ${esc(e.name)}</h1>
+  <div class="small">Thème : ${esc((get(e.theme) || {}).label || "")}. Lieu : ${esc(e.place || "non précisé")}. Niveau actuel : ${e.level} (${esc(levelLabel(e.level))}). Ouvert le ${fmtDate(e.openedAt)} à ${fmtTime(e.openedAt)} par ${esc(e.openedBy)}${e.closedAt ? `, clôturé le ${fmtDate(e.closedAt)} à ${fmtTime(e.closedAt)}` : ""}. Édité le ${fmtDate(nowISO())} à ${fmtTime(nowISO())}.</div>
+  ${e.situation ? `<div class="small"><strong>Situation initiale :</strong> ${esc(e.situation)}</div>` : ""}${e.stakes ? `<div class="small"><strong>Enjeux :</strong> ${esc(e.stakes)}</div>` : ""}
+  <h2>Chronologie</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Type</th><th>Auteur</th><th>Contenu</th></tr></thead><tbody>${en.map(x => `<tr><td>${fmtDate(x.at)} ${fmtTime(x.at)}</td><td>${x.type === "_sys" ? "Journal" : esc(etype(x.type).label)}${x.priority ? " (prioritaire)" : ""}</td><td>${esc(x.author)}</td><td>${esc(x.text)}${x.place ? " [" + esc(x.place) + "]" : ""}${x.photos && x.photos.length ? " (" + x.photos.length + " photo" + (x.photos.length > 1 ? "s" : "") + ")" : ""}</td></tr>`).join("")}</tbody></table></div>
+  <h2>Actions</h2><div style="overflow-x:auto"><table><thead><tr><th>Action</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead><tbody>${acts.map(a => `<tr><td>${esc(a.title)}</td><td>${esc(a.owner ? agentName(a.owner) : "Non attribuée")}</td><td>${a.due ? fmtDate(a.due) + " " + fmtTime(a.due) : ""}</td><td>${STATUSES[a.status]}</td></tr>`).join("") || '<tr><td colspan="4">Aucune action.</td></tr>'}</tbody></table></div></div>`;
+};
+
+/* ---------- actions utilisateur ---------- */
+function compressImage(file){
+  return new Promise((res, rej) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => { const max = 1280; let w = img.width, h = img.height; if (w > max || h > max){ const r = Math.min(max / w, max / h); w = Math.round(w * r); h = Math.round(h * r); }
+      const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.62)); };
+    img.onerror = () => rej(new Error("Image illisible")); img.src = url;
+  });
+}
+function setLevelButtons(form, n){
+  form.elements["level"].value = n;
+  form.querySelectorAll(".lvlb").forEach(b => { const k = +b.dataset.n, c = LEVEL_C[k]; const on = k === n; b.setAttribute("aria-pressed", on); b.style.border = on ? `2px solid ${c[0]}` : "1px solid var(--field)"; b.style.background = on ? c[1] : "#fff"; b.style.color = on ? c[0] : "#3D4350"; });
+}
+const ACT = {
+  toggleClosed(){ S.ui.showClosed = !S.ui.showClosed; render(); },
+  filter(t){ S.ui.filter = t.dataset.v; render(); },
+  toggleSearch(){ S.ui.showSearch = !S.ui.showSearch; if (!S.ui.showSearch) S.ui.search = ""; render(); const s = $("#search"); if (s && S.ui.showSearch) s.focus(); },
+  actTab(t){ S.ui.actTab = t.dataset.v; render(); },
+  viewPhoto(t){ const v = $("#viewer"); v.querySelector("img").src = t.src; v.style.display = "flex"; },
+  closeViewer(){ $("#viewer").style.display = "none"; },
+  rmPhoto(t){ if (confirm("Retirer cette photo ?")){ S.draft.photos.splice(+t.dataset.i, 1); keepDraftAndRender(); } },
+  geo(t){
+    if (!navigator.geolocation) return toast("Géolocalisation indisponible sur cet appareil.");
+    t.textContent = "Localisation…";
+    navigator.geolocation.getCurrentPosition(p => { S.draft.geo = {lat: +p.coords.latitude.toFixed(6), lon: +p.coords.longitude.toFixed(6)}; keepDraftAndRender(); toast("Position ajoutée"); },
+      () => { t.textContent = "Position"; toast("Position refusée ou introuvable."); }, {enableHighAccuracy:true, timeout:15000});
+  },
+  pickLevel(t){ setLevelButtons(t.closest("form"), +t.dataset.n); },
+  closeEvent(t){ const e = get(t.dataset.id); if (!e || !confirm(`Clôturer « ${e.name} » ? La main courante restera consultable.`)) return; e.status = "closed"; e.closedAt = nowISO(); put(e); sysEntry(e.id, "Clôture de l'événement"); toast("Événement clôturé"); go("#/accueil"); },
+  reopen(t){ const e = get(t.dataset.id); if (!e) return; e.status = "open"; e.closedAt = null; put(e); sysEntry(e.id, "Réouverture de l'événement"); render(); },
+  cycleAction(t){ const a = get(t.dataset.id); if (!a) return; const nx = {todo:"doing", doing:"done", done:"todo"}[a.status]; a.status = nx; put(a); if (nx === "done") sysEntry(a.eventId, "Action faite : " + a.title); render(); },
+  delAction(t){ const a = get(t.dataset.id); if (a && confirm("Supprimer cette action ?")){ removeRec(a.id); go("#/actions"); } },
+  pNew(t){ S.ui.editId = "new:" + t.dataset.k; render(); },
+  pEdit(t){ S.ui.editId = t.dataset.id; render(); },
+  pCancel(){ S.ui.editId = null; render(); },
+  pDel(t){ const it = get(t.dataset.id); if (it && confirm("Supprimer cet élément ? Les entrées déjà saisies le gardent dans leur historique.")){ removeRec(it.id); S.ui.editId = null; render(); } },
+  pMove(t){ const it = get(t.dataset.id); const items = list(it.kind).sort(byOrder); const i = items.indexOf(it); const j = i + (+t.dataset.d); if (j < 0 || j >= items.length) return; items.splice(j, 0, items.splice(i, 1)[0]); items.forEach((x, k) => { if (x.order !== k){ x.order = k; put(x); } }); render(); },
+  syncNow(){ sync(true).then(render); },
+  askNotif(){ Notification.requestPermission().then(render); },
+  print(){ window.print(); },
+  exportJson(){ const blob = new Blob([JSON.stringify({app:"gestion-crise", version:VERSION, at:nowISO(), records:S.records}, null, 1)], {type:"application/json"}); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "gestion-crise-sauvegarde-" + nowISO().slice(0, 10) + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+};
+function keepDraftAndRender(){
+  const f = document.querySelector('form[data-form="entry"]'); const vals = f ? Object.fromEntries(new FormData(f)) : {};
+  render();
+  const g = document.querySelector('form[data-form="entry"]'); if (!g) return;
+  for (const k in vals){ const el = g.elements[k]; if (!el) continue; if (el instanceof RadioNodeList){ el.value = vals[k]; } else if (el.type === "checkbox") el.checked = true; else el.value = vals[k]; }
+  if (!("priority" in vals) && g.elements["priority"]) g.elements["priority"].checked = false;
+  syncOwnerBlock(g);
+}
+function syncOwnerBlock(form){ const r = form.querySelector('input[name="type"]:checked'); const blk = form.querySelector("#ownerBlock"); if (blk && !form.elements["id"].value) blk.classList.toggle("hidden", !(r && r.dataset.owner === "1")); }
+document.addEventListener("click", e => { const t = e.target.closest("[data-act]"); if (!t) return; const f = ACT[t.dataset.act]; if (f){ if (t.tagName === "BUTTON" && t.type !== "submit") e.preventDefault(); f(t, e); } });
+let searchT;
+document.addEventListener("input", e => { if (e.target.dataset.input === "search"){ S.ui.search = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { const pos = e.target.selectionStart; render(); const s = $("#search"); if (s){ s.focus(); s.setSelectionRange(pos, pos); } }, 350); } });
+document.addEventListener("change", async e => {
+  const t = e.target;
+  if (t.name === "type" && t.form && t.form.dataset.form === "entry"){ syncOwnerBlock(t.form); const ty = get(t.value); if (ty && ty.notify && !t.form.elements["id"].value) t.form.elements["priority"].checked = true; }
+  const k = t.dataset.change; if (!k) return;
+  if (k === "actEv"){ S.ui.actEv = t.value; render(); }
+  if (k === "autoSync"){ S.meta.autoSync = t.checked; persist(); }
+  if (k === "photo" && t.files[0]){ try { S.draft.photos.push(await compressImage(t.files[0])); keepDraftAndRender(); } catch(err){ toast(err.message); } }
+  if (k === "importJson" && t.files[0]){ try { const d = JSON.parse(await t.files[0].text()); const m = mergeRecords(d.records || {}); S.meta.dirty = true; persist(); scheduleSync(500); toast(m.changed + " éléments importés"); render(); } catch(err){ toast("Fichier de sauvegarde illisible."); } }
+});
+document.addEventListener("submit", e => {
+  const f = e.target; const k = f.dataset.form; if (!k) return; e.preventDefault();
+  const v = Object.fromEntries(new FormData(f));
+  if (k === "entry"){
+    if (!v.text || !v.text.trim()) return toast("Décris l'entrée avant d'enregistrer.");
+    const old = v.id ? get(v.id) : null; const m = me();
+    const rec = old ? old : {id: uid(), kind:"entry", createdAt: nowISO(), author: m.name, authorEmail: m.email};
+    Object.assign(rec, {eventId: v.eventId, at: fromLocalInput(v.at) || nowISO(), type: v.type, text: v.text.trim(), place: (v.place || "").trim(), priority: !!v.priority, photos: S.draft.photos, geo: S.draft.geo});
+    const ty = get(v.type);
+    if (!old && ty && ty.needsOwner){ const a = put({id: uid(), kind:"action", eventId: v.eventId, title: rec.text, owner: v.owner || "", due: fromLocalInput(v.due), status:"todo", sourceEntryId: rec.id, createdAt: nowISO()}); rec.linkedActionId = a.id; }
+    put(rec); S.draft = null; toast(old ? "Entrée modifiée" : "Entrée enregistrée"); go("#/mc/" + v.eventId);
+  }
+  if (k === "event"){
+    const isNew = !v.id; const lvl = +v.level || 1; const members = new FormData(f).getAll("members");
+    if (isNew){
+      const ev = put({id: uid(), kind:"event", name: v.name.trim(), theme: v.theme, place: v.place || "", level: lvl, situation: v.situation || "", stakes: v.stakes || "", director: v.director || "", members, status:"open", openedAt: nowISO(), openedBy: me().name});
+      sysEntry(ev.id, "Ouverture de l'événement, niveau " + lvl);
+      list("template", t => t.themeId === v.theme).sort(byOrder).forEach(t => put({id: uid(), kind:"action", eventId: ev.id, title: t.label, owner:"", due:"", status:"todo", createdAt: nowISO()}));
+      toast("Événement ouvert"); go("#/mc/" + ev.id);
+    } else {
+      const ev = get(v.id); const changes = [];
+      if (ev.level !== lvl) sysEntry(ev.id, `Niveau ${ev.level} vers ${lvl} (${levelLabel(lvl)})`);
+      [["name","nom"],["theme","thème"],["place","lieu"],["situation","situation"],["stakes","enjeux"],["director","direction"]].forEach(([key, lab]) => { if ((ev[key] || "") !== (v[key] || "")) changes.push(lab); });
+      if (JSON.stringify((ev.members || []).slice().sort()) !== JSON.stringify(members.slice().sort())) changes.push("membres");
+      Object.assign(ev, {name: v.name.trim(), theme: v.theme, place: v.place || "", level: lvl, situation: v.situation || "", stakes: v.stakes || "", director: v.director || "", members});
+      put(ev); if (changes.length) sysEntry(ev.id, "Fiche modifiée : " + changes.join(", "));
+      toast("Fiche enregistrée"); go("#/mc/" + ev.id);
+    }
+  }
+  if (k === "action"){
+    if (!v.title.trim()) return;
+    const old = v.id ? get(v.id) : null; const rec = old || {id: uid(), kind:"action", createdAt: nowISO()};
+    const wasDone = old && old.status === "done";
+    Object.assign(rec, {title: v.title.trim(), eventId: v.eventId, owner: v.owner || "", due: fromLocalInput(v.due), status: v.status});
+    put(rec); if (rec.status === "done" && !wasDone) sysEntry(rec.eventId, "Action faite : " + rec.title);
+    toast("Action enregistrée"); go("#/actions");
+  }
+  if (k === "param"){
+    const kind = v.kind; const old = v.id ? get(v.id) : null;
+    const rec = old || {id: uid(), kind, order: list(kind).length};
+    if (kind === "agent") Object.assign(rec, {name: v.name.trim(), email: (v.email || "").trim().toLowerCase(), phone: (v.phone || "").trim(), role: v.role || "", right: v.right || "saisie"});
+    else if (kind === "contact") Object.assign(rec, {label: v.label.trim(), phone: (v.phone || "").trim()});
+    else if (kind === "template") Object.assign(rec, {label: v.label.trim(), themeId: v.themeId});
+    else rec.label = v.label.trim();
+    if (kind === "etype") Object.assign(rec, {color: v.color || "#1D4ED8", needsOwner: !!v.needsOwner, notify: !!v.notify});
+    if (kind === "agent" && rec.right !== "admin" && !list("agent", a => a.right === "admin" && a.id !== rec.id).length && list("agent", a => a.id !== rec.id).length && old && old.right === "admin"){ if (!confirm("Plus aucun admin : tout le monde pourra tout modifier. Continuer ?")) return; }
+    put(rec); S.ui.editId = null; toast("Enregistré"); render();
+  }
+  if (k === "folder"){
+    const m = (v.link || "").match(/[-\w]{20,}/); if (!m) return toast("Lien de dossier non reconnu.");
+    S.meta.folderId = m[0]; S.meta.folderName = "dossier partagé"; S.meta.fileId = ""; S.meta.fileSeen = {}; persist(); toast("Dossier enregistré, synchronisation…"); sync(true).then(render);
+  }
+});
+
+/* ---------- démarrage ---------- */
+(async function start(){
+  await DB.open();
+  S.records = (await DB.get("records")) || {};
+  Object.assign(S.meta, (await DB.get("meta")) || {});
+  seed(); persist();
+  render();
+  setInterval(() => { if (S.meta.autoSync && tokenValid()) sync(false); else refreshChrome(); }, 120000);
+  setInterval(() => { if (route()[0] === "mc" && !document.querySelector(":focus")) render(); }, 60000);
+  window.addEventListener("online", () => { refreshChrome(); scheduleSync(500); });
+  window.addEventListener("offline", refreshChrome);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") scheduleSync(300); });
+  if (tokenValid()) scheduleSync(500);
+  if ("serviceWorker" in navigator){
+    const hadCtrl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded || !hadCtrl) return; reloaded = true; toast("Mise à jour installée", 2000); setTimeout(() => location.reload(), 800); });
+  }
+})();
+</script>
+</body>
+</html>
