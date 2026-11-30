@@ -149,10 +149,13 @@ td,th{border-bottom:1px solid var(--line);padding:8px;vertical-align:top;text-al
 <script>
 "use strict";
 const CFG = window.APP_CONFIG || {};
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const SCOPE = "https://www.googleapis.com/auth/drive";
 const LOCK_MIN = 10;
 const STATUSES = {todo:"À faire", doing:"En cours", done:"Faite"};
+const APPST = {"":"Non touchée", degraded:"Dégradée", down:"Interrompue", restored:"Rétablie"};
+const APPST_C = {degraded:["#FFF1E8","#9A3412"], down:["#FDECEC","#991B1B"], restored:["#E8F5EC","#1F6B3A"]};
+const isSys = t => t === "_sys" || t === "_status";
 const LEVEL_C = {1:["#1D4ED8","#EEF2FB","#1D3A8A"],2:["#C2410C","#FFF1E8","#9A3412"],3:["#B91C1C","#FDECEC","#991B1B"],4:["#7F1D1D","#F9E3E3","#7F1D1D"]};
 const COLORS = [["#1D4ED8","bleu"],["#C2410C","orange"],["#6D28D9","violet"],["#4B5563","gris"],["#0F766E","sarcelle"],["#B91C1C","rouge"]];
 const SOFT = {"#1D4ED8":"#EEF2FB","#C2410C":"#FFF1E8","#6D28D9":"#F3EEFD","#4B5563":"#F1F2F4","#0F766E":"#E6F4F2","#B91C1C":"#FDECEC"};
@@ -245,6 +248,8 @@ function seed(){
   ["Veille","Alerte","Crise","Crise majeure"].forEach((l, i) => add("seed-level-" + (i + 1), {kind:"level", n:i + 1, label:l}));
   ["Direction de crise","Opérations terrain","Communication","Logistique"].forEach((l, i) => add("seed-role-" + i, {kind:"role", label:l, order:i}));
   [["Pompiers","18"],["Numéro d'urgence européen","112"],["SAMU","15"],["Police","17"]].forEach((c, i) => add("seed-contact-" + i, {kind:"contact", label:c[0], phone:c[1], order:i}));
+  ["Victimes","Blessés","Personnes évacuées"].forEach((l, i) => add("seed-indic-" + i, {kind:"indic", label:l, order:i}));
+  ["Messagerie","Téléphonie","Internet","Électricité"].forEach((l, i) => add("seed-app-" + i, {kind:"app", label:l, order:i}));
   [["seed-theme-0","Couper l'électricité des pièces exposées"],["seed-theme-0","Mettre les objets de valeur en hauteur"],["seed-theme-0","Préparer un sac d'urgence"],["seed-theme-1","Rentrer ou arrimer le mobilier extérieur"],["seed-theme-2","Vérifier le congélateur sans l'ouvrir"]].forEach((t, i) => add("seed-tpl-" + i, {kind:"template", themeId:t[0], label:t[1], order:i}));
 }
 const levelLabel = n => { const l = get("seed-level-" + n); return l ? l.label : ""; };
@@ -376,8 +381,8 @@ function refreshChrome(){ const c = $("#syncchip"); if (c) c.outerHTML = syncChi
 function route(){ const h = location.hash.replace(/^#\/?/, "") || "accueil"; return h.split("/").map(decodeURIComponent); }
 function go(h){ location.hash = h; }
 function navHTML(cur){
-  const t = [["accueil","home","Accueil"],["mc","clock","Main courante"],["actions","check","Actions"],["cellule","users","Cellule"],["param","gear","Paramétrage"]];
-  const map = {fiche:"mc", saisie:"mc", print:"mc", action:"actions", sync:"param"};
+  const t = [["accueil","home","Accueil"],["mc","clock","Main courante"],["actions","check","Actions"],["synthese","bars","Synthèse"],["param","gear","Paramétrage"]];
+  const map = {fiche:"mc", saisie:"mc", print:"mc", action:"actions", sync:"param", cellule:"synthese"};
   const c = map[cur] || cur;
   return t.map(x => `<a href="#/${x[0]}" class="${x[0] === c ? "on" : ""}" ${x[0] === c ? 'aria-current="page"' : ""}>${ic(x[1], 24, 1.8)}${x[2]}</a>`).join("");
 }
@@ -396,6 +401,9 @@ const entriesOf = id => list("entry", e => e.eventId === id).sort((a, b) => b.at
 const actionsOf = id => list("action", a => !id || id === "all" || a.eventId === id);
 const isLate = a => a.status !== "done" && a.due && new Date(a.due) < new Date();
 function sysEntry(eventId, text){ put({id: uid(), kind:"entry", eventId, type:"_sys", text, at: nowISO(), createdAt: nowISO(), author: me().name, authorEmail: me().email}); }
+function statusEntry(a, status, label){ put({id: uid(), kind:"entry", eventId: a.eventId, type:"_status", actionId: a.id, status, text: label || ("Action « " + a.title + " » : " + STATUSES[status]), at: nowISO(), createdAt: nowISO(), author: me().name, authorEmail: me().email}); }
+function setStatus(a, status){ if (!a || a.status === status) return; a.status = status; put(a); statusEntry(a, status); }
+const statusHist = id => list("entry", x => x.type === "_status" && x.actionId === id).sort((a, b) => a.at.localeCompare(b.at));
 function lvlBadge(n, dark){ const c = LEVEL_C[n] || LEVEL_C[1]; return dark && n >= 2 ? `<span class="pill" style="background:#FB923C;color:#14213D">Niveau ${n} · ${esc(levelLabel(n))}</span>` : `<span class="pill" style="background:${c[1]};color:${c[2]}">Niveau ${n} · ${esc(levelLabel(n))}</span>`; }
 
 /* ---------- écrans ---------- */
@@ -408,10 +416,10 @@ SCREENS.accueil = () => {
   <div class="between" style="align-items:flex-end"><h1>Événements en cours</h1><span style="font-family:var(--head);font-size:28px;font-weight:700;color:var(--orange)">${evs.length}</span></div>`;
   if (!evs.length) h += `<div class="empty"><strong>Aucun événement en cours</strong><span class="small mute">Ouvre un événement dès qu'une situation demande un suivi : tout ce qui sera saisi ensuite sera horodaté dans sa main courante.</span></div>`;
   evs.forEach((e, i) => {
-    const en = entriesOf(e.id); const last = en.find(x => x.type !== "_sys"); const acts = actionsOf(e.id).filter(a => a.status !== "done"); const late = acts.filter(isLate).length;
+    const en = entriesOf(e.id); const last = en.find(x => !isSys(x.type)); const acts = actionsOf(e.id).filter(a => a.status !== "done"); const late = acts.filter(isLate).length;
     const hot = i === 0 && e.level >= 2;
     h += `<a href="#/mc/${e.id}" class="evcard ${hot ? "hot" : ""}"><div class="between"><span style="font-family:var(--head);font-size:${hot ? 20 : 18}px;font-weight:700">${esc(e.name)}</span>${lvlBadge(e.level, hot)}</div>
-    <span class="small mute">Ouvert le ${fmtDate(e.openedAt)} à ${fmtTime(e.openedAt)}, ${en.filter(x => x.type !== "_sys").length} entrées, ${acts.length} actions ouvertes${late ? `, dont ${late} en retard` : ""}</span>
+    <span class="small mute">Ouvert le ${fmtDate(e.openedAt)} à ${fmtTime(e.openedAt)}, ${en.filter(x => !isSys(x.type)).length} entrées, ${acts.length} actions ouvertes${late ? `, dont ${late} en retard` : ""}</span>
     ${last ? `<div class="last"><b style="flex-shrink:0">${fmtTime(last.at)}</b><span>${esc(last.text.slice(0, 110))}</span></div>` : ""}</a>`;
   });
   if (canWrite()) h += `<a href="#/fiche/new" class="btn ghost">${ic("plus", 18, 2.4)}Ouvrir un nouvel événement</a>`;
@@ -432,11 +440,12 @@ SCREENS.mc = (id) => {
   S.ui.lastEv = ev.id;
   if (evs.length) h += `<div class="col" style="gap:6px"><span class="sec" style="margin:0">Événements en cours</span><div class="chips">${evs.map(e => `<a href="#/mc/${e.id}" class="chip ${e.id === ev.id ? "on" : ""}"><span class="dot" style="background:${e.level >= 2 ? "#FB923C" : "#93A4C8"}"></span>${esc(e.name)}</a>`).join("")}</div></div>`;
   const en = entriesOf(ev.id);
-  h += `<a href="#/fiche/${ev.id}" class="card" style="flex-direction:row;align-items:center;color:var(--ink);padding:12px 14px"><span class="col" style="flex:1;min-width:0"><span style="font-family:var(--head);font-size:17px;font-weight:700">${esc(ev.name)}</span><span class="xs mute">${ev.status === "closed" ? "Clôturé" : "Ouvert"} le ${fmtDate(ev.openedAt)} à ${fmtTime(ev.openedAt)}, ${en.filter(x => x.type !== "_sys").length} entrées</span></span>${lvlBadge(ev.level)}<span class="mute">${ic("chev", 18)}</span></a>`;
+  h += `<a href="#/fiche/${ev.id}" class="card" style="flex-direction:row;align-items:center;color:var(--ink);padding:12px 14px"><span class="col" style="flex:1;min-width:0"><span style="font-family:var(--head);font-size:17px;font-weight:700">${esc(ev.name)}</span><span class="xs mute">${ev.status === "closed" ? "Clôturé" : "Ouvert"} le ${fmtDate(ev.openedAt)} à ${fmtTime(ev.openedAt)}, ${en.filter(x => !isSys(x.type)).length} entrées</span></span>${lvlBadge(ev.level)}<span class="mute">${ic("chev", 18)}</span></a>`;
   const types = list("etype").sort(byOrder);
   h += `<div class="chips"><button class="chip ${S.ui.filter === "all" ? "on" : ""}" data-act="filter" data-v="all">Tout</button>${types.map(t => `<button class="chip ${S.ui.filter === t.id ? "on" : ""}" data-act="filter" data-v="${t.id}">${esc(t.label)}</button>`).join("")}<button class="chip ${S.ui.filter === "_sys" ? "on" : ""}" data-act="filter" data-v="_sys">Journal</button></div>`;
   h += `<input class="field ${S.ui.search || S.ui.showSearch ? "" : "hidden"}" id="search" placeholder="Rechercher dans la main courante" value="${esc(S.ui.search)}" data-input="search">`;
-  let items = en.filter(e => S.ui.filter === "all" || e.type === S.ui.filter);
+  let items = en.filter(e => !(e.type === "_status" && e.actionId && get(e.actionId) && get(e.actionId).sourceEntryId && get(get(e.actionId).sourceEntryId)));
+  items = items.filter(e => S.ui.filter === "all" || e.type === S.ui.filter || (S.ui.filter === "_sys" && e.type === "_status"));
   if (S.ui.search) items = items.filter(e => (e.text + " " + (e.place || "") + " " + e.author).toLowerCase().includes(S.ui.search.toLowerCase()));
   if (!items.length) h += `<div class="empty"><span class="small mute">${en.length ? "Aucune entrée pour ce filtre." : "Aucune entrée pour l'instant. Touche Saisir pour inscrire le premier constat."}</span></div>`;
   let lastDay = "";
@@ -451,6 +460,7 @@ SCREENS.mc = (id) => {
 };
 function entryHTML(e){
   if (e.type === "_sys") return `<div class="sys"><b>${fmtTime(e.at)}</b><span>${esc(e.text)}, par ${esc(e.author)}</span></div>`;
+  if (e.type === "_status") return `<div class="sys"><b>${fmtTime(e.at)}</b><span>${esc(e.text)}, par ${esc(e.author)}</span></div>`;
   const t = etype(e.type);
   const age = Date.now() - new Date(e.createdAt).getTime();
   const mine = e.authorEmail === me().email || (!e.authorEmail && !me().email);
@@ -460,12 +470,20 @@ function entryHTML(e){
   if (e.priority) meta += `<span class="tag prio">Priorité haute</span>`;
   if (e.place) meta += `<span class="tag">${ic("pin", 14)}${esc(e.place)}</span>`;
   if (e.geo) meta += `<a class="tag" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${e.geo.lat}&mlon=${e.geo.lon}#map=17/${e.geo.lat}/${e.geo.lon}">${ic("pin", 14)}Position</a>`;
-  if (act) meta += `<a class="tag" href="#/action/${act.id}" style="background:#F3EEFD;color:#5B21B6">${esc(STATUSES[act.status])}${act.owner ? ", " + esc(agentName(act.owner)) : ""}</a>`;
+  let actBlock = "";
+  if (act){
+    const hist = statusHist(act.id);
+    actBlock = `<div class="col" style="gap:8px;border-top:1px solid var(--line);padding-top:10px">
+    <div class="between xs mute"><span>${act.owner ? "Responsable : " + esc(agentName(act.owner)) : "Non attribuée"}${act.due ? ", avant " + fmtDate(act.due) + " " + fmtTime(act.due) : ""}</span><a href="#/action/${act.id}" class="xs">Détail</a></div>
+    <div class="segtabs" style="padding:3px" role="group" aria-label="Statut de l'action">${Object.keys(STATUSES).map(k => `<button type="button" class="${act.status === k ? "on" : ""}" style="height:34px" data-act="setStatus" data-id="${act.id}" data-v="${k}" aria-pressed="${act.status === k}" ${canWrite() ? "" : "disabled"}>${STATUSES[k]}</button>`).join("")}</div>
+    ${hist.length ? `<div class="col" style="gap:4px">${hist.map(x => `<div class="row xs" style="gap:8px;align-items:flex-start"><span class="mute" style="flex-shrink:0">↳</span><span><b>${fmtDate(x.at)} ${fmtTime(x.at)}</b> · ${esc(STATUSES[x.status] || x.text)}, par ${esc(x.author)}</span></div>`).join("")}</div>` : ""}</div>`;
+  }
   return `<div class="tl"><div class="when">${fmtTime(e.at)}</div><div class="entry" style="--c:${t.color}">
   <div class="between"><span class="ty">${esc(t.label)}</span><span class="xs mute">${esc(e.author)}</span></div>
   <span class="tx">${esc(e.text)}</span>
   ${e.photos && e.photos.length ? `<div class="thumbs">${e.photos.map((p, i) => `<img src="${p}" alt="Photo ${i + 1}" data-act="viewPhoto">`).join("")}</div>` : ""}
   ${meta ? `<div class="row" style="flex-wrap:wrap;gap:6px">${meta}</div>` : ""}
+  ${actBlock}
   ${editable ? `<a href="#/saisie/${e.eventId}/${e.id}" class="xs">Modifier (encore ${dur(LOCK_MIN * 60000 - age)})</a>` : `<span class="xs mute row" style="gap:4px">${ic("lock", 13)}Verrouillée</span>`}
   </div></div>`;
 }
@@ -524,6 +542,7 @@ SCREENS.fiche = (id) => {
   <div class="card"><span class="sec" style="margin:0">Situation</span>
   <div class="fgrp"><label class="lbl" for="e-s">Situation initiale</label><textarea class="field" id="e-s" name="situation" rows="3" ${ro ? "disabled" : ""}>${esc(e ? e.situation || "" : "")}</textarea></div>
   <div class="fgrp"><label class="lbl" for="e-k">Enjeux à protéger</label><textarea class="field" id="e-k" name="stakes" rows="2" ${ro ? "disabled" : ""}>${esc(e ? e.stakes || "" : "")}</textarea></div></div>
+  ${bilanCard(e, ro)}
   <div class="card"><span class="sec" style="margin:0">Pilotage</span>
   <div class="fgrp"><label class="lbl" for="e-d">Direction de crise</label><select class="field" id="e-d" name="director" ${ro ? "disabled" : ""}><option value="">${esc(me().name)} (moi)</option>${agents.map(a => `<option value="${a.id}" ${e && e.director === a.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></div>
   ${agents.length ? `<fieldset style="border:0;padding:0;margin:0" class="fgrp"><legend class="lbl" style="margin-bottom:6px">Membres mobilisés</legend><div class="row" style="flex-wrap:wrap;gap:8px">${agents.map(a => `<label class="chip" style="cursor:pointer"><input type="checkbox" name="members" value="${a.id}" ${e && (e.members || []).includes(a.id) ? "checked" : ""} ${ro ? "disabled" : ""}>${esc(a.name)}</label>`).join("")}</div></fieldset>` : `<span class="xs mute">Ajoute les agents dans Paramétrage pour les mobiliser ici.</span>`}
@@ -538,6 +557,15 @@ SCREENS.fiche = (id) => {
   }
   return h + `</div>`;
 };
+
+function bilanCard(e, ro){
+  const indics = list("indic").sort(byOrder), apps = list("app").sort(byOrder);
+  if (!indics.length && !apps.length) return "";
+  return `<div class="card"><span class="sec" style="margin:0">Bilan</span>
+  ${indics.length ? `<div class="grid2">${indics.map(i => `<div class="fgrp"><label class="lbl" for="in-${i.id}">${esc(i.label)}</label><input class="field" type="number" min="0" inputmode="numeric" id="in-${i.id}" name="indic_${i.id}" value="${(e && e.indic && e.indic[i.id]) || 0}" ${ro ? "disabled" : ""}></div>`).join("")}</div>` : ""}
+  ${apps.length ? `<span class="lbl">Applications et services</span><div class="col" style="gap:8px">${apps.map(a => `<div class="between"><label for="ap-${a.id}" style="font-size:14px">${esc(a.label)}</label><select class="field" style="width:auto;min-width:150px" id="ap-${a.id}" name="app_${a.id}" ${ro ? "disabled" : ""}>${Object.keys(APPST).map(k => `<option value="${k}" ${((e && e.apps && e.apps[a.id]) || "") === k ? "selected" : ""}>${APPST[k]}</option>`).join("")}</select></div>`).join("")}</div>` : ""}
+  <span class="xs mute">Chaque changement du bilan s'inscrit dans la main courante.</span></div>`;
+}
 
 SCREENS.actions = () => {
   const evs = openEvents();
@@ -579,22 +607,51 @@ SCREENS.action = (id) => {
   </form>${a && !ro ? `<button class="btn soft sm" data-act="delAction" data-id="${a.id}" style="color:#991B1B">${ic("trash", 18)}Supprimer l'action</button>` : ""}</div>`;
 };
 
-SCREENS.cellule = () => {
-  const agents = list("agent").sort(byOrder); const roles = list("role").sort(byOrder); const contacts = list("contact").sort(byOrder);
-  const used = new Set(agents.map(a => a.role));
-  const RIGHTS = {admin:"Admin", saisie:"Saisie", lecture:"Lecture"};
-  let h = `<div class="scr"><h1>Cellule de crise</h1>`;
-  if (!agents.length) h += `<div class="empty"><span class="small mute">Aucun agent enregistré. Ajoute les membres de la cellule (nom, e-mail Google, téléphone, rôle) pour les retrouver ici.</span>${isAdmin() ? `<a href="#/param/agent" class="btn dark sm">Ajouter des agents</a>` : ""}</div>`;
-  else h += `<div class="list">${agents.map(a => { const p = S.meta.peers[(a.email || "").toLowerCase()]; const isMe = me().agent && me().agent.id === a.id; const r = get(a.role);
-    return `<div class="row">${av(a.name, 44)}
-    <span class="col" style="flex:1;min-width:0"><span style="font-size:15px;font-weight:600">${esc(a.name)}${isMe ? " (moi)" : ""}</span><span class="small mute">${esc(r ? r.label : "Sans rôle")}${p ? ", vu " + ago(p.modifiedTime) : ""}</span></span>
-    <span class="pill" style="background:#EEF2FB;color:#1D3A8A">${RIGHTS[a.right || "saisie"]}</span>${a.phone ? `<a class="ibtn" style="background:#E8F5EC;color:var(--green)" href="tel:${esc(a.phone)}" aria-label="Appeler ${esc(a.name)}">${ic("phone")}</a>` : ""}</div>`; }).join("")}</div>`;
-  const free = roles.filter(r => !used.has(r.id));
-  if (free.length) h += `<h2>Rôles à pourvoir</h2><div class="grid2">${free.map(r => `<a href="#/param/agent" class="btn ghost" style="height:64px;justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:2px"><span>${esc(r.label)}</span><span class="xs mute" style="font-weight:400">Attribuer</span></a>`).join("")}</div>`;
-  h += `<h2>Contacts utiles</h2><div class="list">${contacts.map(c => `<div class="row"><span class="col" style="flex:1"><span style="font-size:15px;font-weight:600">${esc(c.label)}</span><span class="small mute">${esc(c.phone || "Numéro à compléter")}</span></span>${c.phone ? `<a class="ibtn" style="background:#FFF1E8;color:var(--orange)" href="tel:${esc(c.phone)}" aria-label="Appeler ${esc(c.label)}">${ic("phone")}</a>` : ""}</div>`).join("") || '<span class="small mute">Aucun contact.</span>'}</div>`;
-  if (isAdmin()) h += `<a href="#/param/agent" class="btn dark">${ic("users")}Gérer les agents</a>`;
-  return h + `</div>`;
+SCREENS.synthese = (sel) => {
+  const evs = openEvents(); const cur = sel && get(sel) ? get(sel) : null;
+  const indics = list("indic").sort(byOrder), apps = list("app").sort(byOrder);
+  let h = `<div class="scr"><div class="between"><h1>Synthèse</h1><button class="ibtn noprint" data-act="print" aria-label="Imprimer la synthèse">${ic("print")}</button></div>
+  <div class="chips noprint"><a href="#/synthese" class="chip ${cur ? "" : "on"}">Vue d'ensemble</a>${evs.map(e => `<a href="#/synthese/${e.id}" class="chip ${cur && cur.id === e.id ? "on" : ""}"><span class="dot" style="background:${e.level >= 2 ? "#FB923C" : "#93A4C8"}"></span>${esc(e.name)}</a>`).join("")}</div>`;
+  const scope = cur ? [cur] : evs;
+  if (!scope.length) return h + `<div class="empty"><span class="small mute">Aucun événement en cours.</span></div></div>`;
+  const acts = scope.flatMap(e => actionsOf(e.id));
+  const n = k => acts.filter(a => a.status === k).length; const late = acts.filter(isLate);
+  const pct = acts.length ? Math.round(n("done") / acts.length * 100) : 0;
+  const tile = (v, l, c) => `<div class="col" style="background:var(--bg);border-radius:12px;padding:10px 12px;gap:2px"><span style="font-family:var(--head);font-size:24px;font-weight:700;${c ? "color:" + c : ""}">${v}</span><span class="xs mute">${l}</span></div>`;
+  if (cur){
+    const th = get(cur.theme), dir = cur.director ? agentName(cur.director) : cur.openedBy;
+    h += `<div class="evcard ${cur.level >= 2 ? "hot" : ""}"><div class="between"><span style="font-family:var(--head);font-size:20px;font-weight:700">${esc(cur.name)}</span>${lvlBadge(cur.level, cur.level >= 2)}</div>
+    <span class="small mute">${esc(th ? th.label : "")}${cur.place ? ", " + esc(cur.place) : ""}. En cours depuis ${dur(Date.now() - new Date(cur.openedAt))}. Direction : ${esc(dir)}.</span>
+    ${cur.situation ? `<span class="small">${esc(cur.situation)}</span>` : ""}${cur.stakes ? `<span class="small"><b>Enjeux :</b> ${esc(cur.stakes)}</span>` : ""}</div>`;
+  } else {
+    const byLvl = [4,3,2,1].map(l => [l, evs.filter(e => e.level === l).length]).filter(x => x[1]);
+    h += `<div class="evcard hot"><div class="between"><span style="font-family:var(--head);font-size:20px;font-weight:700">${evs.length} événement${evs.length > 1 ? "s" : ""} en cours</span></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">${byLvl.map(([l, c]) => `<span class="pill" style="background:${l >= 2 ? "#FB923C" : "#C9D2E6"};color:#14213D">${c} au niveau ${l} · ${esc(levelLabel(l))}</span>`).join("")}</div></div>`;
+  }
+  if (indics.length){
+    h += `<h2>Bilan humain</h2><div class="grid2">${indics.map(i => tile(scope.reduce((s, e) => s + ((e.indic || {})[i.id] || 0), 0), esc(i.label), (scope.some(e => (e.indic || {})[i.id]) ? "var(--orange)" : ""))).join("")}</div>`;
+  }
+  h += `<h2>Actions engagées</h2><div class="card"><div class="between"><span style="font-family:var(--head);font-size:24px;font-weight:700">${acts.length}</span><span class="small mute">${pct} % faites</span></div>
+  <div style="height:10px;border-radius:5px;background:var(--bg);overflow:hidden;display:flex"><i style="width:${acts.length ? n("done") / acts.length * 100 : 0}%;background:var(--green)"></i><i style="width:${acts.length ? n("doing") / acts.length * 100 : 0}%;background:var(--violet)"></i></div>
+  <div class="row xs" style="gap:14px;flex-wrap:wrap"><span><span class="dot" style="background:var(--green)"></span> ${n("done")} faites</span><span><span class="dot" style="background:var(--violet)"></span> ${n("doing")} en cours</span><span><span class="dot" style="background:#C4C8D0"></span> ${n("todo")} à faire</span>${late.length ? `<span style="color:#9A3412;font-weight:600">${late.length} en retard</span>` : ""}</div>
+  ${late.length ? `<div class="col" style="gap:6px;border-top:1px solid var(--line);padding-top:10px">${late.slice(0, 5).map(a => `<a href="#/action/${a.id}" class="small" style="color:var(--ink)"><b style="color:#9A3412">En retard de ${dur(Date.now() - new Date(a.due))}</b> · ${esc(a.title)}${cur ? "" : " (" + esc((get(a.eventId) || {}).name || "") + ")"}</a>`).join("")}</div>` : ""}</div>`;
+  if (apps.length){
+    const touched = apps.map(a => { const st = scope.map(e => [e, (e.apps || {})[a.id] || ""]).filter(x => x[1]); return [a, st]; }).filter(x => x[1].length);
+    const rank = {down:3, degraded:2, restored:1};
+    h += `<h2>Applications et services touchés</h2>`;
+    h += touched.length ? `<div class="list">${touched.sort((x, y) => Math.max(...y[1].map(z => rank[z[1]])) - Math.max(...x[1].map(z => rank[z[1]]))).map(([a, st]) => { const worst = st.slice().sort((x, y) => rank[y[1]] - rank[x[1]])[0][1]; const c = APPST_C[worst];
+      return `<div class="between"><span class="col" style="min-width:0"><strong>${esc(a.label)}</strong>${cur ? "" : `<span class="xs mute">${st.map(x => esc(x[0].name)).join(", ")}</span>`}</span><span class="pill" style="background:${c[0]};color:${c[1]}">${APPST[worst]}</span></div>`; }).join("")}</div>`
+      : `<div class="empty"><span class="small mute">Aucune application ni service touché.</span></div>`;
+  }
+  const dec = scope.flatMap(e => entriesOf(e.id)).filter(x => x.type === "seed-etype-1").sort((a, b) => b.at.localeCompare(a.at)).slice(0, 4);
+  const day = scope.flatMap(e => entriesOf(e.id)).filter(x => !isSys(x.type) && Date.now() - new Date(x.at) < 86400000).length;
+  h += `<h2>Activité</h2><div class="grid2">${tile(day, "entrées sur 24 h")}${tile(scope.flatMap(e => entriesOf(e.id)).filter(x => x.priority).length, "entrées prioritaires", "")}</div>`;
+  if (dec.length) h += `<span class="sec">Dernières décisions</span><div class="list">${dec.map(x => `<a href="#/mc/${x.eventId}" class="col" style="color:var(--ink);gap:2px"><span class="xs mute">${fmtDate(x.at)} ${fmtTime(x.at)}, ${esc(x.author)}${cur ? "" : " · " + esc((get(x.eventId) || {}).name || "")}</span><span class="small">${esc(x.text)}</span></a>`).join("")}</div>`;
+  if (!cur && evs.length > 1) h += `<span class="sec">Par événement</span><div class="list">${evs.map(e => { const a = actionsOf(e.id); return `<a href="#/synthese/${e.id}" class="between" style="color:var(--ink)"><span class="col" style="min-width:0"><strong>${esc(e.name)}</strong><span class="xs mute">Niveau ${e.level}, ${a.filter(x => x.status === "done").length}/${a.length} actions faites${indics.map(i => (e.indic || {})[i.id] ? ", " + e.indic[i.id] + " " + i.label.toLowerCase() : "").join("")}</span></span>${ic("chev", 18)}</a>`; }).join("")}</div>`;
+  if (cur) h += `<a href="#/fiche/${cur.id}" class="btn dark noprint">Mettre à jour le bilan</a>`;
+  return h + `<span class="xs mute">Synthèse établie le ${fmtDate(nowISO())} à ${fmtTime(nowISO())}</span></div>`;
 };
+SCREENS.cellule = () => SCREENS.synthese();
 
 const PKINDS = {
   theme:{title:"Thèmes d'événement", one:"thème", icon:"tag", c:["#FFF1E8","#9A3412"], sub:"Inondation, météo, réseaux…"},
@@ -602,6 +659,8 @@ const PKINDS = {
   level:{title:"Niveaux de crise", one:"niveau", icon:"bars", c:["#FFF1E8","#9A3412"], sub:"Libellés des 4 niveaux", fixed:true},
   agent:{title:"Agents", one:"agent", icon:"user", c:["#F3EEFD","#5B21B6"], sub:"Personnes, droits, coordonnées"},
   role:{title:"Rôles", one:"rôle", icon:"badge", c:["#F3EEFD","#5B21B6"], sub:"Direction, terrain, communication…"},
+  indic:{title:"Indicateurs de bilan", one:"indicateur", icon:"bars", c:["#FDECEC","#991B1B"], sub:"Victimes, blessés, évacués…"},
+  app:{title:"Applications et services", one:"application", icon:"cloud", c:["#E6F4F2","#0F5F58"], sub:"Suivis dans le bilan des événements"},
   contact:{title:"Contacts utiles", one:"contact", icon:"phone", c:["#F1F2F4","#3D4350"], sub:"Annuaire partagé"},
   template:{title:"Modèles d'événement", one:"action type", icon:"copy", c:["#EEF2FB","#1D3A8A"], sub:"Actions créées d'office selon le thème"}
 };
@@ -609,7 +668,7 @@ SCREENS.param = (kind) => {
   if (kind && PKINDS[kind]) return paramList(kind);
   const prow = (href, icon, c, title, sub) => `<a href="${href}" class="prow"><span class="picon" style="background:${c[0]};color:${c[1]}">${ic(icon, 18)}</span><span class="col" style="flex:1;gap:1px"><span style="font-size:15px;font-weight:600">${title}</span><span class="xs mute">${sub}</span></span><span class="mute">${ic("chev", 18)}</span></a>`;
   let h = `<div class="scr"><div class="col"><h1>Paramétrage</h1><span class="small mute">${isAdmin() ? "S'applique à tous les événements et à tous les membres" : "Consultation seule : réservé aux administrateurs"}</span></div>
-  <span class="sec">Référentiels</span><div class="list">${["theme","etype","level","agent","role","contact"].map(k => prow("#/param/" + k, PKINDS[k].icon, PKINDS[k].c, PKINDS[k].title, PKINDS[k].sub + " · " + list(k).length)).join("")}</div>
+  <span class="sec">Référentiels</span><div class="list">${["agent","role","theme","etype","level","indic","app","contact"].map(k => prow("#/param/" + k, PKINDS[k].icon, PKINDS[k].c, PKINDS[k].title, PKINDS[k].sub + " · " + list(k).length)).join("")}</div>
   <span class="sec">Application</span><div class="list">${prow("#/param/template", "copy", PKINDS.template.c, "Modèles d'événement", PKINDS.template.sub + " · " + list("template").length)}${prow("#/sync", "cloud", ["#E8F5EC", "#1F6B3A"], "Synchronisation Drive", S.meta.lastSync ? "Dernière synchro " + ago(S.meta.lastSync) : "Non connecté")}${prow("#/sync", "archive", ["#F1F2F4", "#3D4350"], "Sauvegarde et export", "Fichier de sauvegarde, impression PDF")}</div>
   <span class="xs mute" style="text-align:center">Version ${VERSION}</span></div>`;
   return h;
@@ -633,6 +692,7 @@ function paramList(kind){
     ${kind === "etype" ? `<span class="dot" style="width:14px;height:14px;border-radius:7px;background:${it.color}"></span>` : ""}
     <span class="col" style="flex:1;min-width:0;gap:1px"><span style="font-size:15px;font-weight:600">${esc(label(it))}</span>${sub(it) ? `<span class="xs mute" style="overflow-wrap:anywhere">${esc(sub(it))}</span>` : ""}</span>
     ${admin && !K.fixed ? `<button class="ibtn grey" style="width:36px" data-act="pMove" data-id="${it.id}" data-d="-1" aria-label="Monter" ${i === 0 ? "disabled" : ""}>${ic("up", 18)}</button><button class="ibtn grey" style="width:36px" data-act="pMove" data-id="${it.id}" data-d="1" aria-label="Descendre" ${i === items.length - 1 ? "disabled" : ""}>${ic("down", 18)}</button>` : ""}
+    ${(kind === "agent" || kind === "contact") && it.phone ? `<a class="ibtn" style="background:#E8F5EC;color:var(--green)" href="tel:${esc(it.phone)}" aria-label="Appeler ${esc(label(it))}">${ic("phone", 18)}</a>` : ""}
     ${admin ? `<button class="ibtn grey" data-act="pEdit" data-id="${it.id}" aria-label="Modifier ${esc(label(it))}">${ic("edit", 18)}</button>` : ""}</div>`;
   });
   h += `</div>`;
@@ -683,7 +743,7 @@ SCREENS.print = (id) => {
   <h1>Main courante : ${esc(e.name)}</h1>
   <div class="small">Thème : ${esc((get(e.theme) || {}).label || "")}. Lieu : ${esc(e.place || "non précisé")}. Niveau actuel : ${e.level} (${esc(levelLabel(e.level))}). Ouvert le ${fmtDate(e.openedAt)} à ${fmtTime(e.openedAt)} par ${esc(e.openedBy)}${e.closedAt ? `, clôturé le ${fmtDate(e.closedAt)} à ${fmtTime(e.closedAt)}` : ""}. Édité le ${fmtDate(nowISO())} à ${fmtTime(nowISO())}.</div>
   ${e.situation ? `<div class="small"><strong>Situation initiale :</strong> ${esc(e.situation)}</div>` : ""}${e.stakes ? `<div class="small"><strong>Enjeux :</strong> ${esc(e.stakes)}</div>` : ""}
-  <h2>Chronologie</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Type</th><th>Auteur</th><th>Contenu</th></tr></thead><tbody>${en.map(x => `<tr><td>${fmtDate(x.at)} ${fmtTime(x.at)}</td><td>${x.type === "_sys" ? "Journal" : esc(etype(x.type).label)}${x.priority ? " (prioritaire)" : ""}</td><td>${esc(x.author)}</td><td>${esc(x.text)}${x.place ? " [" + esc(x.place) + "]" : ""}${x.photos && x.photos.length ? " (" + x.photos.length + " photo" + (x.photos.length > 1 ? "s" : "") + ")" : ""}</td></tr>`).join("")}</tbody></table></div>
+  <h2>Chronologie</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Type</th><th>Auteur</th><th>Contenu</th></tr></thead><tbody>${en.map(x => `<tr><td>${fmtDate(x.at)} ${fmtTime(x.at)}</td><td>${x.type === "_sys" ? "Journal" : x.type === "_status" ? "Suivi d'action" : esc(etype(x.type).label)}${x.priority ? " (prioritaire)" : ""}</td><td>${esc(x.author)}</td><td>${esc(x.text)}${x.place ? " [" + esc(x.place) + "]" : ""}${x.photos && x.photos.length ? " (" + x.photos.length + " photo" + (x.photos.length > 1 ? "s" : "") + ")" : ""}</td></tr>`).join("")}</tbody></table></div>
   <h2>Actions</h2><div style="overflow-x:auto"><table><thead><tr><th>Action</th><th>Responsable</th><th>Échéance</th><th>Statut</th></tr></thead><tbody>${acts.map(a => `<tr><td>${esc(a.title)}</td><td>${esc(a.owner ? agentName(a.owner) : "Non attribuée")}</td><td>${a.due ? fmtDate(a.due) + " " + fmtTime(a.due) : ""}</td><td>${STATUSES[a.status]}</td></tr>`).join("") || '<tr><td colspan="4">Aucune action.</td></tr>'}</tbody></table></div></div>`;
 };
 
@@ -695,6 +755,12 @@ function compressImage(file){
       const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.62)); };
     img.onerror = () => rej(new Error("Image illisible")); img.src = url;
   });
+}
+function bilanFromForm(f){
+  const indic = {}, apps = {};
+  list("indic").forEach(i => { const el = f.elements["indic_" + i.id]; const n = el ? Math.max(0, parseInt(el.value, 10) || 0) : 0; if (n) indic[i.id] = n; });
+  list("app").forEach(a => { const el = f.elements["app_" + a.id]; if (el && el.value) apps[a.id] = el.value; });
+  return {indic, apps};
 }
 function setLevelButtons(form, n){
   form.elements["level"].value = n;
@@ -717,7 +783,8 @@ const ACT = {
   pickLevel(t){ setLevelButtons(t.closest("form"), +t.dataset.n); },
   closeEvent(t){ const e = get(t.dataset.id); if (!e || !confirm(`Clôturer « ${e.name} » ? La main courante restera consultable.`)) return; e.status = "closed"; e.closedAt = nowISO(); put(e); sysEntry(e.id, "Clôture de l'événement"); toast("Événement clôturé"); go("#/accueil"); },
   reopen(t){ const e = get(t.dataset.id); if (!e) return; e.status = "open"; e.closedAt = null; put(e); sysEntry(e.id, "Réouverture de l'événement"); render(); },
-  cycleAction(t){ const a = get(t.dataset.id); if (!a) return; const nx = {todo:"doing", doing:"done", done:"todo"}[a.status]; a.status = nx; put(a); if (nx === "done") sysEntry(a.eventId, "Action faite : " + a.title); render(); },
+  cycleAction(t){ const a = get(t.dataset.id); if (!a) return; setStatus(a, {todo:"doing", doing:"done", done:"todo"}[a.status]); render(); },
+  setStatus(t){ const a = get(t.dataset.id); if (!a) return; setStatus(a, t.dataset.v); render(); },
   delAction(t){ const a = get(t.dataset.id); if (a && confirm("Supprimer cette action ?")){ removeRec(a.id); go("#/actions"); } },
   pNew(t){ S.ui.editId = "new:" + t.dataset.k; render(); },
   pEdit(t){ S.ui.editId = t.dataset.id; render(); },
@@ -767,14 +834,21 @@ document.addEventListener("submit", e => {
     if (isNew){
       const ev = put({id: uid(), kind:"event", name: v.name.trim(), theme: v.theme, place: v.place || "", level: lvl, situation: v.situation || "", stakes: v.stakes || "", director: v.director || "", members, status:"open", openedAt: nowISO(), openedBy: me().name});
       sysEntry(ev.id, "Ouverture de l'événement, niveau " + lvl);
-      list("template", t => t.themeId === v.theme).sort(byOrder).forEach(t => put({id: uid(), kind:"action", eventId: ev.id, title: t.label, owner:"", due:"", status:"todo", createdAt: nowISO()}));
+      const tpl = list("template", t => t.themeId === v.theme).sort(byOrder);
+      tpl.forEach(t => put({id: uid(), kind:"action", eventId: ev.id, title: t.label, owner:"", due:"", status:"todo", createdAt: nowISO()}));
+      if (tpl.length) sysEntry(ev.id, tpl.length + " actions types engagées depuis le modèle");
+      Object.assign(ev, bilanFromForm(f)); put(ev);
       toast("Événement ouvert"); go("#/mc/" + ev.id);
     } else {
       const ev = get(v.id); const changes = [];
       if (ev.level !== lvl) sysEntry(ev.id, `Niveau ${ev.level} vers ${lvl} (${levelLabel(lvl)})`);
       [["name","nom"],["theme","thème"],["place","lieu"],["situation","situation"],["stakes","enjeux"],["director","direction"]].forEach(([key, lab]) => { if ((ev[key] || "") !== (v[key] || "")) changes.push(lab); });
       if (JSON.stringify((ev.members || []).slice().sort()) !== JSON.stringify(members.slice().sort())) changes.push("membres");
-      Object.assign(ev, {name: v.name.trim(), theme: v.theme, place: v.place || "", level: lvl, situation: v.situation || "", stakes: v.stakes || "", director: v.director || "", members});
+      const b = bilanFromForm(f); const bch = [];
+      list("indic").forEach(i => { const o = (ev.indic || {})[i.id] || 0, n = b.indic[i.id] || 0; if (o !== n) bch.push(`${i.label} ${o} vers ${n}`); });
+      list("app").forEach(a => { const o = (ev.apps || {})[a.id] || "", n = b.apps[a.id] || ""; if (o !== n) bch.push(`${a.label} : ${APPST[n].toLowerCase()}`); });
+      Object.assign(ev, {name: v.name.trim(), theme: v.theme, place: v.place || "", level: lvl, situation: v.situation || "", stakes: v.stakes || "", director: v.director || "", members}, b);
+      if (bch.length) sysEntry(ev.id, "Bilan : " + bch.join(", "));
       put(ev); if (changes.length) sysEntry(ev.id, "Fiche modifiée : " + changes.join(", "));
       toast("Fiche enregistrée"); go("#/mc/" + ev.id);
     }
@@ -782,9 +856,11 @@ document.addEventListener("submit", e => {
   if (k === "action"){
     if (!v.title.trim()) return;
     const old = v.id ? get(v.id) : null; const rec = old || {id: uid(), kind:"action", createdAt: nowISO()};
-    const wasDone = old && old.status === "done";
+    const prev = old ? old.status : null;
     Object.assign(rec, {title: v.title.trim(), eventId: v.eventId, owner: v.owner || "", due: fromLocalInput(v.due), status: v.status});
-    put(rec); if (rec.status === "done" && !wasDone) sysEntry(rec.eventId, "Action faite : " + rec.title);
+    put(rec);
+    if (!old) statusEntry(rec, rec.status, "Action engagée : « " + rec.title + " »" + (rec.status !== "todo" ? " (" + STATUSES[rec.status] + ")" : ""));
+    else if (prev !== rec.status) statusEntry(rec, rec.status);
     toast("Action enregistrée"); go("#/actions");
   }
   if (k === "param"){
